@@ -5,6 +5,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import List, Optional
@@ -133,6 +136,79 @@ def cmd_config(args: argparse.Namespace) -> int:
     return 0
 
 
+
+
+def cmd_update(args: argparse.Namespace) -> int:
+    paths = get_paths()
+    cfg = get_config(paths)
+    root = paths.root
+    print(f"[*] Updating FIXpraja in {root} from GitHub...")
+
+    if (root / ".git").exists():
+        res = subprocess.run(
+            ["git", "pull", "--rebase", "--autostash", "origin", args.branch],
+            cwd=str(root),
+            text=True,
+        )
+        if res.returncode != 0:
+            print("[ERR] git pull failed. Resolve local conflicts or check network.", file=sys.stderr)
+            return res.returncode
+    else:
+        print("[WARN] Not a git checkout; skipping git pull.")
+
+    # Refresh CLI wrapper in ~/.local/bin and /usr/local/bin
+    py_bin = paths.venv_python("core", fallback_system=True)
+    wrapper_body = f"#!/usr/bin/env bash\nexec \"{py_bin}\" \"{root / '''fixpraja.py'''}\" \"$@\"\n"
+    local_bin = Path.home() / ".local" / "bin" / "fixpraja"
+    local_bin.parent.mkdir(parents=True, exist_ok=True)
+    local_bin.write_text(wrapper_body, encoding="utf-8", newline="\n")
+    os.chmod(local_bin, 0o755)
+    global_bin = Path("/usr/local/bin/fixpraja")
+    try:
+        if os.geteuid() == 0 or os.access(global_bin.parent, os.W_OK):
+            global_bin.write_text(wrapper_body, encoding="utf-8", newline="\n")
+            os.chmod(global_bin, 0o755)
+            print(f"[OK] Synced global CLI wrapper: {global_bin}")
+    except Exception as exc:
+        print(f"[WARN] Could not update {global_bin}: {exc}")
+
+    # Refresh Burp configs & auto-activate if JAR + loader exist
+    try:
+        from modules.burp.activator import activate_burp_headless, is_burp_activated
+        from modules.burp.installer import find_existing_burp_jar
+        from modules.burp.launcher import ensure_project_config, ensure_user_config
+
+        ensure_user_config(paths, cfg)
+        ensure_project_config(paths, cfg)
+        print("[OK] Refreshed Burp 2026 user_config.json (:2027) & project_config.json (:8080)")
+
+        b_jar = find_existing_burp_jar(paths.burp_dir)
+        l_jar = paths.burp_dir / "loader.jar"
+        if b_jar and l_jar.is_file() and (args.reactivate_burp or not is_burp_activated()):
+            print("[*] Running headless Burp Suite Pro auto-activation...")
+            act = activate_burp_headless(
+                paths=paths,
+                config=cfg,
+                force=args.reactivate_burp,
+                timeout_sec=180.0,
+                verbose=True,
+            )
+            if act.get("ok"):
+                print(f"[OK] Burp Suite Pro activated: {act.get('''prefs_file''')}")
+            else:
+                print(f"[WARN] Burp auto-activation did not finish: {act.get('''error''') or act.get('''status''')}")
+    except Exception as exc:
+        print(f"[WARN] Burp refresh skipped: {exc}")
+
+    if args.sync_deps:
+        pip_bin = paths.root / ".venv-core" / "bin" / "pip"
+        if pip_bin.is_file():
+            subprocess.run([str(pip_bin), "install", "-q", "-r", str(paths.root / "requirements" / "core.txt")], check=False)
+
+    print("[OK] FIXpraja update complete! Run '''fixpraja doctor''' or '''fixpraja restart'''.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="fixpraja",
@@ -176,6 +252,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_cfg = sub.add_parser("config", help="Show resolved paths and masked configuration")
     p_cfg.add_argument("--json", action="store_true", help="Output JSON")
     p_cfg.set_defaults(func=cmd_config)
+
+    p_upd = sub.add_parser("update", help="Pull latest updates from GitHub, refresh CLI wrappers & Burp configs")
+    p_upd.add_argument("--branch", default="main", help="Git branch to pull (default: main)")
+    p_upd.add_argument("--reactivate-burp", action="store_true", help="Force re-run headless Burp activation")
+    p_upd.add_argument("--sync-deps", action="store_true", help="Also re-sync Python core dependencies")
+    p_upd.set_defaults(func=cmd_update)
 
     return parser
 

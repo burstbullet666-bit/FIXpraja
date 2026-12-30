@@ -40,4 +40,7 @@ for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
     echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$rc"
   fi
 done
-log_ok "CLI installed: $HOME/.local/bin/fixpraja"
+if [ -w /usr/local/bin ] || command -v sudo >/dev/null 2>&1; then
+  run_sudo install -m 755 "$HOME/.local/bin/fixpraja" /usr/local/bin/fixpraja || true
+fi
+log_ok "CLI installed: /usr/local/bin/fixpraja & $HOME/.local/bin/fixpraja"
