@@ -341,6 +341,15 @@ class ProcessController:
                 "error": f"Port {host}:{port} is already in use by an external process",
             }
 
+        if service == "fast_cdp" and self.config.get_bool("FAST_CDP_USE_DOCKER_PG", True):
+            pg_port = self.config.get_int("FAST_CDP_PG_PORT", 5432)
+            if not check_tcp(host, pg_port, timeout=0.35):
+                try:
+                    from modules.fast_cdp.state_store.pg_manager import ensure_postgres
+                    ensure_postgres(paths=self.paths, config=self.config)
+                except Exception as exc:
+                    self.logger.warning("Fast-CDP Postgres pre-start skipped: %s", exc)
+
         cmd, cwd, env, err = self.build_command(service)
         if err or not cmd:
             return {"ok": False, "service": service, "error": err or "Failed to build command"}

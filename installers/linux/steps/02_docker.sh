@@ -30,7 +30,7 @@ fi
 
 if command -v dockerd >/dev/null 2>&1 || command -v docker >/dev/null 2>&1; then
   if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
-    run_sudo systemctl enable --now docker || log_warn "Could not start docker via systemd."
+    run_sudo systemctl enable --now containerd docker || run_sudo systemctl enable --now docker || log_warn "Could not start docker via systemd."
   elif command -v service >/dev/null 2>&1; then
     run_sudo service docker start || log_warn "Could not start docker via service."
   fi

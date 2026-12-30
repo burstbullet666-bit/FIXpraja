@@ -200,6 +200,22 @@ def cmd_update(args: argparse.Namespace) -> int:
     except Exception as exc:
         print(f"[WARN] Burp refresh skipped: {exc}")
 
+    # Rebuild Fast-CDP TypeScript server if source changed and node_modules exist
+    cdp_dir = root / "modules" / "fast_cdp" / "mcp_server"
+    npm_bin = paths.bin_path("npm", prefer_native=True)
+    if npm_bin and (cdp_dir / "node_modules").is_dir() and (cdp_dir / "package.json").is_file():
+        print("[*] Rebuilding Fast-CDP MCP Server (npm run build)...")
+        subprocess.run([str(npm_bin), "run", "build"], cwd=str(cdp_dir), check=False)
+
+    # Ensure Docker PostgreSQL is healthy if Docker daemon is active
+    try:
+        from modules.fast_cdp.state_store.pg_manager import docker_ready, ensure_postgres
+        if docker_ready():
+            pg_res = ensure_postgres(paths=paths, config=cfg)
+            print(f"[OK] Fast-CDP state store: {pg_res.get('''mode''')} (ready={pg_res.get('''ready''', pg_res.get('''already_running''', False))})")
+    except Exception as exc:
+        print(f"[WARN] Postgres check skipped: {exc}")
+
     if args.sync_deps:
         pip_bin = paths.root / ".venv-core" / "bin" / "pip"
         if pip_bin.is_file():

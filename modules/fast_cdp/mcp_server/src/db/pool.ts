@@ -4,6 +4,10 @@ import { logger } from "../logger.js";
 let pool: Pool | null = null;
 let dbAvailable = false;
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export async function initDb(): Promise<boolean> {
   if (pool) return dbAvailable;
 
@@ -15,7 +19,7 @@ export async function initDb(): Promise<boolean> {
     database: process.env.PG_DATABASE || "fast_cdp_mcp",
     max: 10,
     idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 2000,
+    connectionTimeoutMillis: 2500,
   });
 
   pool.on("error", (err) => {
@@ -23,20 +27,29 @@ export async function initDb(): Promise<boolean> {
     dbAvailable = false;
   });
 
-  try {
-    const client = await pool.connect();
-    await client.query("SELECT 1");
-    client.release();
-    dbAvailable = true;
-    logger.info("PostgreSQL connected (Docker port 5432)");
-  } catch (err) {
-    dbAvailable = false;
-    logger.warn(
-      { err: err instanceof Error ? err.message : String(err) },
-      "PostgreSQL unavailable — running in graceful in-memory fallback mode"
-    );
+  const maxAttempts = 4;
+  let lastErr: unknown = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const client = await pool.connect();
+      await client.query("SELECT 1");
+      client.release();
+      dbAvailable = true;
+      logger.info({ attempt }, "PostgreSQL connected (Docker port 5432)");
+      return true;
+    } catch (err) {
+      lastErr = err;
+      if (attempt < maxAttempts) {
+        await sleep(1500);
+      }
+    }
   }
 
+  dbAvailable = false;
+  logger.warn(
+    { err: lastErr instanceof Error ? lastErr.message : String(lastErr) },
+    "PostgreSQL unavailable — running in graceful in-memory fallback mode"
+  );
   return dbAvailable;
 }
 

@@ -69,7 +69,7 @@ def build_chrome_cdp_command(
     paths.ensure_runtime_dirs()
     port = config.get_int("CHROME_CDP_PORT", 9222)
     bind_host = config.bind_host
-    is_headless = config.is_headless() if headless is None else headless
+    is_headless = config.get_bool("CHROME_CDP_HEADLESS", True) if headless is None else headless
 
     cmd: List[str] = [
         browser,
@@ -81,6 +81,7 @@ def build_chrome_cdp_command(
         "--disable-background-networking",
         "--disable-sync",
         "--disable-blink-features=AutomationControlled",
+        "--disable-dev-shm-usage",
         "--window-size=1366,900",
     ]
 
