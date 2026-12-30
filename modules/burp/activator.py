@@ -30,7 +30,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from core.config import FixprajaConfig, get_config
 from core.paths import FixprajaPaths, get_paths
-from modules.burp.installer import find_existing_burp_jar
+from modules.burp.installer import find_existing_burp_jar, find_java_bin
 
 JVM_OPENS_FLAGS = [
     "--add-opens=java.desktop/javax.swing=ALL-UNNAMED",
@@ -81,7 +81,7 @@ def ensure_keygen_bridge_compiled(paths: FixprajaPaths, loader_jar: Path) -> Pat
         or loader_jar.stat().st_mtime > class_file.stat().st_mtime
     )
     if needs_build:
-        javac = shutil.which("javac", path=FixprajaPaths.native_linux_path())
+        javac = find_java_bin("javac")
         if not javac:
             raise RuntimeError("javac not found in PATH; OpenJDK 21 JDK is required")
         res = subprocess.run(
@@ -96,7 +96,7 @@ def ensure_keygen_bridge_compiled(paths: FixprajaPaths, loader_jar: Path) -> Pat
 
 
 def run_keygen_bridge(classes_dir: Path, loader_jar: Path, mode: str, arg: str) -> str:
-    java = shutil.which("java", path=FixprajaPaths.native_linux_path()) or "java"
+    java = find_java_bin("java") or "java"
     cp = f"{classes_dir}{os.pathsep}{loader_jar}"
     if mode == "license":
         res = subprocess.run(
@@ -204,7 +204,7 @@ def activate_burp_headless(
     except Exception as exc:
         return {"ok": False, "error": f"KeygenBridge error: {exc}"}
 
-    java = shutil.which("java", path=FixprajaPaths.native_linux_path()) or "java"
+    java = find_java_bin("java") or "java"
     cmd = [
         java,
         f"-Duser.home={target_home}",
@@ -225,7 +225,7 @@ def activate_burp_headless(
     _configure_pty(slave)
     _configure_pty(master)
 
-    _log(verbose, f"[2/5] Starting headless Burp handshake (timeout={int(timeout_sec)}s, home={target_home})...")
+    _log(verbose, f"[2/5] Starting headless Burp handshake (java={java}, timeout={int(timeout_sec)}s, home={target_home})...")
     proc = subprocess.Popen(
         cmd,
         stdin=slave,
@@ -311,9 +311,15 @@ def activate_burp_headless(
                 time.sleep(1.5)
                 break
 
+            if stage == 2 and ("not recognized" in low or "not valid" in low or "invalid license" in low or "blacklisted" in low):
+                _log(verbose, f"[ERR] Burp rejected license key (java={java}): {recent.strip()[-300:]}")
+                break
+
             if time.monotonic() - last_heartbeat >= 10.0:
                 last_heartbeat = time.monotonic()
-                _log(verbose, f"[...] Waiting at stage {stage}/4 (received {len(buf)} bytes)...")
+                tail_lines = [ln.strip() for ln in buf.splitlines() if ln.strip()][-2:]
+                tail_preview = " | ".join(tail_lines)[-180:]
+                _log(verbose, f"[...] Waiting at stage {stage}/4 ({len(buf)} bytes) | tail: {tail_preview}")
 
             if proc.poll() is not None and stage >= 4:
                 break

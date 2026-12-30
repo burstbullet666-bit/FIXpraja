@@ -23,7 +23,7 @@ if str(ROOT_DIR) not in sys.path:
 from core.config import FixprajaConfig, get_config
 from core.paths import FixprajaPaths, get_paths
 from modules.burp.activator import JVM_OPENS_FLAGS, activate_burp_headless, is_burp_activated
-from modules.burp.installer import find_existing_burp_jar
+from modules.burp.installer import find_existing_burp_jar, find_java_bin
 
 
 def ensure_user_config(paths: FixprajaPaths, config: FixprajaConfig) -> Path:
@@ -95,7 +95,7 @@ def build_burp_command(
     user_cfg = ensure_user_config(paths, config)
     proj_cfg = ensure_project_config(paths, config)
     proj_file = paths.burp_dir / "fixpraja.burp"
-    java = shutil.which("java", path=FixprajaPaths.native_linux_path()) or "java"
+    java = find_java_bin("java") or "java"
     user_home = str(Path.home().expanduser().resolve())
 
     cmd: List[str] = [java, f"-Duser.home={user_home}"]

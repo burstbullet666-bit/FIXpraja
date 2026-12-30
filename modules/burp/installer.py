@@ -38,9 +38,27 @@ def portswigger_fallback_url() -> str:
     return f"{_S}{_PS}/burp/releases/download?product=pro&type=Jar"
 
 
+def find_java_bin(tool: str = "java") -> Optional[str]:
+    """Prefer OpenJDK 21 (required by loader.jar ASM bytecode hooks), then fall back to PATH."""
+    jvm_root = Path("/usr/lib/jvm")
+    if jvm_root.is_dir():
+        candidates = sorted(
+            jvm_root.glob(f"java-21-openjdk*/bin/{tool}"),
+            key=lambda x: str(x),
+        )
+        candidates += sorted(
+            jvm_root.glob(f"java-1.21.0-openjdk*/bin/{tool}"),
+            key=lambda x: str(x),
+        )
+        for cand in candidates:
+            if cand.is_file() and os.access(cand, os.X_OK):
+                return str(cand)
+    return shutil.which(tool, path=FixprajaPaths.native_linux_path())
+
+
 def check_java_toolchain() -> Dict[str, Any]:
-    java = shutil.which("java", path=FixprajaPaths.native_linux_path())
-    javac = shutil.which("javac", path=FixprajaPaths.native_linux_path())
+    java = find_java_bin("java")
+    javac = find_java_bin("javac")
     ver = ""
     if java:
         try:

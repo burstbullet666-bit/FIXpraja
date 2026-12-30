@@ -44,11 +44,15 @@ pkg_install_base_deps() {
 }
 
 pkg_install_java21() {
+  if [ -x /usr/lib/jvm/java-21-openjdk-amd64/bin/javac ] || [ -x /usr/lib/jvm/java-21-openjdk-arm64/bin/javac ]; then
+    log_ok "OpenJDK 21 JDK already present in /usr/lib/jvm/"
+    return 0
+  fi
   if command -v java >/dev/null 2>&1 && command -v javac >/dev/null 2>&1; then
     local jver
     jver="$(java -version 2>&1 | head -n1)"
-    if echo "$jver" | grep -qE '"(21|22|23|24)\.'; then
-      log_ok "OpenJDK 21+ already installed: $jver"
+    if echo "$jver" | grep -qE '''"21\.'''; then
+      log_ok "OpenJDK 21 already installed: $jver"
       return 0
     fi
   fi
