@@ -20,9 +20,10 @@ log_info "Generating default Burp user_config.json (REST API :2027) & project_co
 import sys; sys.path.insert(0, '$FIXPRAJA_HOME')
 from core.paths import get_paths
 from core.config import get_config
-from modules.burp.launcher import ensure_user_config, ensure_project_config
+from modules.burp.launcher import ensure_user_config, ensure_gui_user_config, ensure_project_config
 p = get_paths(); c = get_config(p)
 print('[OK] Wrote:', ensure_user_config(p, c))
+print('[OK] Wrote:', ensure_gui_user_config(p, c))
 print('[OK] Wrote:', ensure_project_config(p, c))
 "
 

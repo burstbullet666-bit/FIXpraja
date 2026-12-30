@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """FIXpraja Burp Suite Pro Launcher (Module 3.3).
 
-Auto-generates Burp 2026 user_config.json (user_options.misc.api on :2027) and
+Auto-generates Burp 2026 user_config.json (user_options.misc.api on :2027 +
+user_options.extender auto-loading HexStrike Burp extensions) and
 project_config.json (proxy.request_listeners on :8080), ensures headless
-activation via loader.jar, and launches Burp Suite Pro cleanly.
+activation via loader.jar, and launches Burp Suite Pro cleanly in headless or GUI mode.
 """
 
 from __future__ import annotations
@@ -11,7 +12,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shutil
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -26,8 +26,102 @@ from modules.burp.activator import JVM_OPENS_FLAGS, activate_burp_headless, is_b
 from modules.burp.installer import find_existing_burp_jar, find_java_bin
 
 
+def discover_burp_extensions(paths: FixprajaPaths) -> List[Dict[str, Any]]:
+    """Build Burp 2026 user_options.extender.extensions entries for installed HexStrike JARs."""
+    ext_dir = paths.burp_dir / "extensions"
+    known = [
+        ("burp-rest-extension.jar", "Burp REST API"),
+        ("BurpOmniBridge.jar", "Burp OmniBridge"),
+    ]
+    entries: List[Dict[str, Any]] = []
+    seen: set[str] = set()
+
+    for fname, display_name in known:
+        for cand in (ext_dir / fname, paths.burp_dir / fname):
+            if cand.is_file() and cand.stat().st_size > 10_000:
+                resolved = str(cand.resolve())
+                if resolved not in seen:
+                    seen.add(resolved)
+                    entries.append({
+                        "auto_reload": True,
+                        "errors": "ui",
+                        "extension_file": resolved,
+                        "extension_type": "java",
+                        "loaded": True,
+                        "name": display_name,
+                        "output": "ui",
+                        "use_ai": False,
+                    })
+                break
+
+    # Load enabled BApps managed by bapp_manager.py (data/burp/bapps_state.json)
+    try:
+        from modules.burp.bapp_manager import load_bapps_state
+        bapps_state = load_bapps_state(paths)
+        for slug in sorted(bapps_state):
+            meta = bapps_state[slug]
+            if not meta.get("enabled", True):
+                continue
+            jar_p = Path(meta.get("jar_path", ""))
+            if not jar_p.is_file() or jar_p.stat().st_size <= 10_000:
+                continue
+            resolved = str(jar_p.resolve())
+            if resolved in seen:
+                continue
+            seen.add(resolved)
+            entries.append({
+                "auto_reload": False,
+                "errors": "ui",
+                "extension_file": resolved,
+                "extension_type": "java",
+                "loaded": True,
+                "name": str(meta.get("name") or slug),
+                "output": "ui",
+                "use_ai": False,
+            })
+    except Exception:
+        pass
+
+    # Also auto-include any additional custom *.jar dropped directly into data/burp/extensions/
+    if ext_dir.is_dir():
+        for jar in sorted(ext_dir.glob("*.jar")):
+            resolved = str(jar.resolve())
+            if resolved in seen or jar.stat().st_size <= 10_000:
+                continue
+            seen.add(resolved)
+            entries.append({
+                "auto_reload": True,
+                "errors": "ui",
+                "extension_file": resolved,
+                "extension_type": "java",
+                "loaded": True,
+                "name": jar.stem,
+                "output": "ui",
+                "use_ai": False,
+            })
+
+    return entries
+
+
+def _build_extender_block(paths: FixprajaPaths) -> Dict[str, Any]:
+    return {
+        "extensions": discover_burp_extensions(paths),
+        "java": {"folder_for_loading_library_jar_files": ""},
+        "python": {
+            "folder_for_loading_modules": "",
+            "location_of_jython_standalone_jar_file": "",
+        },
+        "ruby": {"location_of_jruby_jar_file": ""},
+        "settings": {
+            "automatically_reload_extensions_on_startup": True,
+            "automatically_update_bapps_on_startup": True,
+            "suppress_extension_loaded_popup": True,
+        },
+    }
+
+
 def ensure_user_config(paths: FixprajaPaths, config: FixprajaConfig) -> Path:
-    """Generate data/burp/user_config.json using Burp 2026 user_options.misc.api schema."""
+    """Generate data/burp/user_config.json (REST API :2027 + HexStrike extensions)."""
     paths.ensure_runtime_dirs()
     cfg_path = paths.burp_dir / "user_config.json"
     bind_host = config.get("BURP_HOST", config.bind_host)
@@ -36,6 +130,7 @@ def ensure_user_config(paths: FixprajaPaths, config: FixprajaConfig) -> Path:
 
     user_cfg: Dict[str, Any] = {
         "user_options": {
+            "extender": _build_extender_block(paths),
             "misc": {
                 "api": {
                     "address": "" if is_loopback else bind_host,
@@ -45,10 +140,30 @@ def ensure_user_config(paths: FixprajaPaths, config: FixprajaConfig) -> Path:
                     "listen_mode": "loopback_only" if is_loopback else "specific_address",
                     "port": rest_port,
                 }
-            }
+            },
         }
     }
     cfg_path.write_text(json.dumps(user_cfg, indent=2) + "\n", encoding="utf-8")
+    return cfg_path
+
+
+def ensure_gui_user_config(paths: FixprajaPaths, config: FixprajaConfig) -> Path:
+    """Generate data/burp/user_config_gui.json so Desktop GUI preloads HexStrike extensions."""
+    paths.ensure_runtime_dirs()
+    cfg_path = paths.burp_dir / "user_config_gui.json"
+    gui_cfg: Dict[str, Any] = {
+        "user_options": {
+            "extender": _build_extender_block(paths),
+        }
+    }
+    try:
+        cfg_path.write_text(json.dumps(gui_cfg, indent=2) + "\n", encoding="utf-8")
+    except OSError:
+        # Fallback to user-owned cache dir if data/burp is read-only for desktop user
+        fallback = Path.home() / ".BurpSuite" / "fixpraja_gui_config.json"
+        fallback.parent.mkdir(parents=True, exist_ok=True)
+        fallback.write_text(json.dumps(gui_cfg, indent=2) + "\n", encoding="utf-8")
+        return fallback
     return cfg_path
 
 
@@ -95,7 +210,8 @@ def build_burp_command(
     java = find_java_bin("java") or "java"
     user_home = str(Path.home().expanduser().resolve())
 
-    cmd: List[str] = [java, f"-Duser.home={user_home}"]
+    max_heap_mb = config.get_int("BURP_MAX_HEAP_MB", 1024)
+    cmd: List[str] = [java, f"-Xmx{max_heap_mb}m", f"-Duser.home={user_home}"]
     if use_headless:
         cmd.append("-Djava.awt.headless=true")
     cmd.extend(JVM_OPENS_FLAGS)
@@ -115,6 +231,10 @@ def build_burp_command(
             f"--config-file={proj_cfg}",
             "--unpause-spider-and-scanner",
         ])
+    else:
+        gui_cfg = ensure_gui_user_config(paths, config)
+        cmd.append(f"--user-config-file={gui_cfg}")
+
     cmd.append("--disable-auto-update")
     if extra_args:
         cmd.extend(extra_args)

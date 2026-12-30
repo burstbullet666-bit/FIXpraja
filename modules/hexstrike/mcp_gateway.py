@@ -5705,6 +5705,19 @@ def setup_mcp_server(hexstrike_client: HexStrikeClient) -> FastMCP:
         logger.warning(f"[HEX-BRIDGE] Failed to register bridge tools: {_hb_err}")
     # === HEX-BRIDGE TOOLS END ===
 
+    # === FIXPRAJA LEAN TOOLS & PROFILE FILTER ===
+    try:
+        from modules.hexstrike.lean_tools import apply_mcp_tool_profile, register_lean_tools
+        added = register_lean_tools(mcp)
+        prof_info = apply_mcp_tool_profile(mcp)
+        logger.info(
+            f"[FIXPRAJA-MCP] Registered {added} native lean tools | profile={prof_info.get('profile')} "
+            f"(kept={prof_info.get('kept')}, trimmed={prof_info.get('removed')})"
+        )
+    except Exception as _lt_err:
+        logger.warning(f"[FIXPRAJA-MCP] Lean tools/profile hook skipped: {_lt_err}")
+    # === FIXPRAJA LEAN TOOLS & PROFILE FILTER END ===
+
     return mcp
 
 def parse_args():

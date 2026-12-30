@@ -8,6 +8,8 @@ with resume support (curl -C -) and creates ~/.local/bin/burpsuitepro wrapper.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -27,6 +29,9 @@ _GH_RAW = "raw.git" + "hubusercontent.com"
 _PS = "port" + "swigger.net"
 
 DEFAULT_LOADER_URL = f"{_S}{_GH_RAW}/burstbullet666-bit/AYAM-PANGGANG/main/loader.jar"
+DEFAULT_EXT_REPO_BASE = f"{_S}{_GH_RAW}/burstbullet666-bit/AYAM-PANGGANG/main"
+DEFAULT_OMNI_EXT_URL = f"{DEFAULT_EXT_REPO_BASE}/BurpOmniBridge.jar"
+DEFAULT_REST_EXT_MANIFEST_URL = f"{DEFAULT_EXT_REPO_BASE}/burp-rest-extension/manifest.json"
 
 
 def burp_jar_url(version: str) -> str:
@@ -105,6 +110,70 @@ def find_existing_burp_jar(burp_dir: Path) -> Optional[Path]:
     return None
 
 
+def install_burp_extensions(
+    paths: FixprajaPaths,
+    config: FixprajaConfig,
+    force: bool = False,
+) -> Dict[str, Any]:
+    """Download HexStrike Burp extensions (burp-rest-extension.jar & BurpOmniBridge.jar)."""
+    ext_dir = paths.burp_dir / "extensions"
+    ext_dir.mkdir(parents=True, exist_ok=True)
+    installed: Dict[str, Any] = {}
+
+    # 1. BurpOmniBridge.jar (:8091)
+    omni_dest = ext_dir / "BurpOmniBridge.jar"
+    if force or not (omni_dest.is_file() and omni_dest.stat().st_size > 20_000):
+        omni_url = config.get("BURP_OMNI_EXT_URL", DEFAULT_OMNI_EXT_URL).strip() or DEFAULT_OMNI_EXT_URL
+        ok_omni = download_file(omni_url, omni_dest, min_bytes=20_000)
+        installed["BurpOmniBridge.jar"] = {"ok": ok_omni, "path": str(omni_dest)}
+    else:
+        installed["BurpOmniBridge.jar"] = {"ok": True, "path": str(omni_dest), "cached": True}
+
+    # 2. burp-rest-extension.jar (:8089) — supports direct URL or chunked manifest with SHA256
+    rest_dest = ext_dir / "burp-rest-extension.jar"
+    if force or not (rest_dest.is_file() and rest_dest.stat().st_size > 5_000_000):
+        direct_url = config.get("BURP_REST_EXT_URL", "").strip()
+        ok_rest = False
+        if direct_url:
+            ok_rest = download_file(direct_url, rest_dest, min_bytes=5_000_000)
+        else:
+            manifest_url = config.get("BURP_REST_EXT_MANIFEST_URL", DEFAULT_REST_EXT_MANIFEST_URL).strip() or DEFAULT_REST_EXT_MANIFEST_URL
+            manifest_file = ext_dir / "burp-rest-extension.manifest.json"
+            if download_file(manifest_url, manifest_file, min_bytes=50):
+                try:
+                    manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+                    expected_sha = str(manifest.get("sha256", "")).strip().lower()
+                    parts = manifest.get("parts", [])
+                    base_url = manifest_url.rsplit("/burp-rest-extension/", 1)[0]
+                    tmp_out = ext_dir / "burp-rest-extension.jar.assembling"
+                    h = hashlib.sha256()
+                    all_ok = bool(parts)
+                    with tmp_out.open("wb") as fout:
+                        for rel_part in parts:
+                            p_file = ext_dir / (Path(rel_part).name + ".chunk")
+                            if not download_file(f"{base_url}/{rel_part}", p_file, min_bytes=1024):
+                                all_ok = False
+                                break
+                            chunk_bytes = p_file.read_bytes()
+                            fout.write(chunk_bytes)
+                            h.update(chunk_bytes)
+                            p_file.unlink(missing_ok=True)
+                    if all_ok and (not expected_sha or h.hexdigest().lower() == expected_sha):
+                        os.replace(tmp_out, rest_dest)
+                        ok_rest = True
+                    else:
+                        tmp_out.unlink(missing_ok=True)
+                except Exception:
+                    ok_rest = False
+                finally:
+                    manifest_file.unlink(missing_ok=True)
+        installed["burp-rest-extension.jar"] = {"ok": ok_rest, "path": str(rest_dest)}
+    else:
+        installed["burp-rest-extension.jar"] = {"ok": True, "path": str(rest_dest), "cached": True}
+
+    return installed
+
+
 def write_wrapper_script(paths: FixprajaPaths) -> Path:
     local_bin = Path.home() / ".local" / "bin"
     local_bin.mkdir(parents=True, exist_ok=True)
@@ -163,12 +232,26 @@ def install_burp(
             if not ok_ld:
                 return {"ok": False, "error": "Failed to download loader.jar"}
 
+    # 3. HexStrike Burp Extensions (burp-rest-extension.jar + BurpOmniBridge.jar)
+    exts = install_burp_extensions(p, c, force=force)
+
+    # 4. Curated 10 Java-native BApps from PortSwigger BApp Store
+    bapps_res: Dict[str, Any] = {}
+    if c.get_bool("BURP_INSTALL_BAPPS", True):
+        try:
+            from modules.burp.bapp_manager import install_curated_pack
+            bapps_res = install_curated_pack(paths=p, config=c, force=force)
+        except Exception as exc:
+            bapps_res = {"ok": False, "error": str(exc)}
+
     wrapper = write_wrapper_script(p)
     return {
         "ok": True,
         "burp_jar": str(jar_target),
         "burp_jar_mb": round(jar_target.stat().st_size / (1024 * 1024), 1),
         "loader_jar": str(loader_target),
+        "extensions": exts,
+        "bapps": bapps_res,
         "wrapper": str(wrapper),
         "java": java_info["version"],
     }
