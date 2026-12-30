@@ -1,0 +1,5 @@
+{
+  "name": "core",
+  "description": "Lightweight HexStrike Control Plane + MCP Gateway + OAuth Proxy + Tunnel (~250 MB RAM)",
+  "services": ["server", "mcp", "oauth", "tunnel"]
+}

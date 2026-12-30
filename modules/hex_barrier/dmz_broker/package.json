@@ -1,0 +1,14 @@
+{
+  "name": "hex-barrier",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Isolated DMZ WebSocket Broker & Fail-Closed Barrier for HexStrike",
+  "main": "src/server.mjs",
+  "scripts": {
+    "start": "node src/server.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

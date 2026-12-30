@@ -1,0 +1,31 @@
+{
+  "name": "fast-cdp-mcp",
+  "version": "1.0.0",
+  "description": "High-Speed Dual-Engine (CDP + Camoufox) MCP Server with Declarative JSON Opcodes and PostgreSQL Telemetry",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts",
+    "start": "node dist/index.js",
+    "start:http": "node dist/index.js --transport=http",
+    "db:up": "docker compose -f docker/docker-compose.yml up -d",
+    "db:down": "docker compose -f docker/docker-compose.yml down",
+    "up": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-all.ps1",
+    "audit:stealth": "node scripts/stealth-audit.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "dotenv": "^16.4.7",
+    "pg": "^8.14.1",
+    "pino": "^9.6.0",
+    "playwright-core": "1.62.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "@types/pg": "^8.11.11",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

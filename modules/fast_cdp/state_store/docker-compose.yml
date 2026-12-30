@@ -1,0 +1,24 @@
+name: fixpraja-fast-cdp
+
+services:
+  fast-cdp-db:
+    image: postgres:16-alpine
+    container_name: fixpraja-fast-cdp-postgres
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FAST_CDP_PG_PORT:-5432}:5432"
+    environment:
+      POSTGRES_USER: ${PG_USER:-cdp_admin}
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-cdp_local_dev}
+      POSTGRES_DB: ${PG_DATABASE:-fast_cdp_mcp}
+    volumes:
+      - fixpraja_fast_cdp_pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-cdp_admin} -d ${PG_DATABASE:-fast_cdp_mcp}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  fixpraja_fast_cdp_pgdata:

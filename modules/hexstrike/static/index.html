@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEXSTRIKE · Control Plane v7</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #121212;
+    --bg-elevated: #171717;
+    --card: #1b1b1d;
+    --card-hover: #222225;
+    --sidebar: #161618;
+    --muted: #262629;
+    --muted-2: #313136;
+    --border: rgba(255, 255, 255, 0.10);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --fg: #fafafa;
+    --fg-muted: #a3a3a3;
+    --fg-dim: #737373;
+    --emerald: #34d399;
+    --emerald-bg: rgba(16, 185, 129, 0.14);
+    --emerald-bd: rgba(16, 185, 129, 0.30);
+    --blue: #60a5fa;
+    --blue-bg: rgba(59, 130, 246, 0.14);
+    --blue-bd: rgba(59, 130, 246, 0.30);
+    --amber: #fbbf24;
+    --amber-bg: rgba(245, 158, 11, 0.14);
+    --amber-bd: rgba(245, 158, 11, 0.30);
+    --red: #f87171;
+    --red-bg: rgba(239, 68, 68, 0.14);
+    --red-bd: rgba(239, 68, 68, 0.30);
+    --rose: #e11d48;
+    --rose-hover: #be123c;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+    --sidebar-w: 248px;
+    --header-h: 50px;
+
+    /* Default Brand Tokens */
+    --brand: #a3a3a3;
+    --brand-2: #e5e5e5;
+    --brand-3: #ffffff;
+    --brand-tint: rgba(255, 255, 255, 0.04);
+    --brand-bd: rgba(255, 255, 255, 0.14);
+    --brand-glow: rgba(255, 255, 255, 0.25);
+  }
+
+  /* ========================================================================
+     OFFICIAL SERVICE BRAND PALETTES (Cloudflare Orange, Ngrok Purple, WSL Cyan, etc.)
+     ======================================================================== */
+  [data-svc="server"] {
+    --brand: #10b981;
+    --brand-2: #34d399;
+    --brand-3: #a7f3d0;
+    --brand-tint: rgba(16, 185, 129, 0.10);
+    --brand-bd: rgba(16, 185, 129, 0.34);
+    --brand-glow: rgba(16, 185, 129, 0.42);
+  }
+  [data-svc="mcp"] {
+    --brand: #3b82f6;
+    --brand-2: #60a5fa;
+    --brand-3: #bfdbfe;
+    --brand-tint: rgba(59, 130, 246, 0.10);
+    --brand-bd: rgba(59, 130, 246, 0.34);
+    --brand-glow: rgba(59, 130, 246, 0.42);
+  }
+  [data-svc="oauth"] {
+    --brand: #f59e0b;
+    --brand-2: #fbbf24;
+    --brand-3: #fde68a;
+    --brand-tint: rgba(245, 158, 11, 0.10);
+    --brand-bd: rgba(245, 158, 11, 0.34);
+    --brand-glow: rgba(245, 158, 11, 0.42);
+  }
+  [data-svc="fastcdp"] {
+    --brand: #0ea5e9;
+    --brand-2: #38bdf8;
+    --brand-3: #bae6fd;
+    --brand-tint: rgba(14, 165, 233, 0.10);
+    --brand-bd: rgba(14, 165, 233, 0.34);
+    --brand-glow: rgba(14, 165, 233, 0.42);
+  }
+  [data-svc="wsl"] {
+    --brand: #06b6d4;
+    --brand-2: #22d3ee;
+    --brand-3: #a5f3fc;
+    --brand-tint: rgba(6, 182, 212, 0.11);
+    --brand-bd: rgba(6, 182, 212, 0.36);
+    --brand-glow: rgba(34, 211, 238, 0.48);
+  }
+  [data-svc="ngrok"] {
+    --brand: #8b5cf6;
+    --brand-2: #c084fc;
+    --brand-3: #f0abfc;
+    --brand-tint: rgba(139, 92, 246, 0.12);
+    --brand-bd: rgba(168, 85, 247, 0.40);
+    --brand-glow: rgba(168, 85, 247, 0.52);
+  }
+  [data-svc="cloudflare"] {
+    --brand: #f38020;
+    --brand-2: #fb923c;
+    --brand-3: #fed7aa;
+    --brand-tint: rgba(243, 128, 32, 0.12);
+    --brand-bd: rgba(243, 128, 32, 0.40);
+    --brand-glow: rgba(243, 128, 32, 0.52);
+  }
+  [data-svc="burp"] {
+    --brand: #ff6633;
+    --brand-2: #fb7185;
+    --brand-3: #fecdd3;
+    --brand-tint: rgba(255, 102, 51, 0.11);
+    --brand-bd: rgba(255, 102, 51, 0.36);
+    --brand-glow: rgba(255, 102, 51, 0.45);
+  }
+  [data-svc="launcher"] {
+    --brand: #e11d48;
+    --brand-2: #fb7185;
+    --brand-3: #fecdd3;
+    --brand-tint: rgba(225, 29, 72, 0.10);
+    --brand-bd: rgba(244, 63, 94, 0.34);
+    --brand-glow: rgba(244, 63, 94, 0.45);
+  }
+
+  /* ========================================================================
+     GFLOW KINETIC GRADIENT-GLOW ENGINE (GIF-like flowing text & badge halo)
+     ======================================================================== */
+  @keyframes gflowShift {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  @keyframes gflowPulse {
+    0%, 100% { filter: drop-shadow(0 0 4px var(--brand-glow)); }
+    50%      { filter: drop-shadow(0 0 11px var(--brand-glow)); }
+  }
+
+  .gflow-text {
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--brand-2);
+    animation: gflowPulse 1.6s ease-in-out infinite;
+  }
+  @supports ((background-clip: text) or (-webkit-background-clip: text)) {
+    .gflow-text {
+      background: linear-gradient(110deg, var(--brand) 0%, var(--brand-3) 35%, var(--brand-2) 68%, var(--brand) 100%);
+      background-size: 240% 240%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: gflowShift 1.5s linear infinite, gflowPulse 1.6s ease-in-out infinite;
+    }
+  }
+
+  .gflow-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    border: 1px solid var(--brand-bd);
+    background: linear-gradient(120deg, var(--brand-tint), rgba(255,255,255,0.06), var(--brand-tint));
+    background-size: 220% 220%;
+    color: var(--brand-2);
+    box-shadow: 0 0 12px -3px var(--brand-glow);
+    animation: gflowShift 1.7s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gflow-text, .gflow-pill { animation: none !important; }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .mono { font-family: var(--font-mono); }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.25); }
+
+  .shell { display: flex; min-height: 100vh; width: 100%; }
+
+  /* Left Sidebar */
+  .sidebar {
+    width: var(--sidebar-w);
+    flex-shrink: 0;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    transition: width 0.08s cubic-bezier(0.2, 0, 0, 1);
+    z-index: 30;
+  }
+  .sidebar.collapsed { width: 62px; }
+  .sidebar.collapsed .sb-text,
+  .sidebar.collapsed .sb-group-lbl,
+  .sidebar.collapsed .sb-badge { display: none; }
+  .sidebar.collapsed .sb-brand { justify-content: center; padding: 0 8px; }
+  .sidebar.collapsed .nav-btn { justify-content: center; padding: 9px; }
+  .sidebar.collapsed .sb-footer { padding: 10px 8px; }
+  .sidebar.collapsed .btn-block span { display: none; }
+
+  .sb-brand {
+    height: var(--header-h);
+    padding: 0 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #27272a 0%, #18181b 100%);
+    border: 1px solid var(--border-strong);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    color: #fafafa;
+  }
+  .brand-title { font-weight: 700; font-size: 13.5px; letter-spacing: -0.01em; }
+  .brand-sub { font-size: 10px; color: var(--fg-dim); font-family: var(--font-mono); }
+
+  .sb-nav {
+    flex: 1;
+    padding: 12px 10px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sb-group-lbl {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+    padding: 6px 10px 4px;
+  }
+  .nav-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--fg-muted);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.06s ease, border-color 0.06s ease, color 0.06s ease;
+  }
+  .nav-btn:hover { background: var(--muted); color: var(--fg); }
+  .nav-btn.active { background: var(--muted); color: var(--fg); border-color: var(--border); }
+  .nav-btn svg { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.85; }
+  .sb-badge {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: var(--muted-2);
+    color: var(--fg-muted);
+  }
+  .sb-footer {
+    padding: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--fg);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.06s ease, border-color 0.06s ease, color 0.06s ease;
+  }
+  .btn:hover { background: var(--muted); border-color: var(--border-strong); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-xs { height: 24px; padding: 0 8px; font-size: 11px; }
+  .btn-block { width: 100%; height: 34px; }
+  .btn-danger {
+    background: var(--rose);
+    color: #ffffff;
+    border-color: var(--rose);
+    font-weight: 600;
+  }
+  .btn-danger:hover { background: var(--rose-hover); border-color: var(--rose-hover); }
+
+  /* Main Inset */
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+  .topbar {
+    height: var(--header-h);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(18, 18, 18, 0.90);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--fg-muted);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--muted); color: var(--fg); }
+  .page-crumb { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+  .page-crumb span.sub { font-weight: 400; font-size: 12px; color: var(--fg-dim); }
+
+  .res-strip { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+  .res-item { width: 92px; }
+  .res-top { display: flex; justify-content: space-between; font-size: 10px; color: var(--fg-muted); margin-bottom: 3px; }
+  .res-bar { height: 5px; border-radius: 99px; background: var(--muted); overflow: hidden; }
+  .res-fill { height: 100%; border-radius: 99px; background: #94a3b8; transition: width 0.12s ease-out, background-color 0.12s ease-out; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .badge .dot { width: 6px; height: 6px; border-radius: 99px; flex-shrink: 0; }
+  .badge-green { background: var(--emerald-bg); color: var(--emerald); border-color: var(--emerald-bd); }
+  .badge-green .dot { background: var(--emerald); box-shadow: 0 0 6px var(--emerald); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-bd); }
+  .badge-amber .dot { background: var(--amber); }
+  .badge-red { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
+  .badge-red .dot { background: var(--red); }
+  .badge-neutral { background: var(--muted); color: var(--fg-muted); border-color: var(--border); }
+  .badge-neutral .dot { background: var(--fg-dim); }
+
+  .content { padding: 18px; display: flex; flex-direction: column; gap: 16px; max-width: 1680px; width: 100%; }
+  .view { display: none; flex-direction: column; gap: 16px; }
+  .view.active { display: flex; }
+
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .sec-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--fg); }
+  .sec-sub { font-size: 11.5px; color: var(--fg-dim); }
+
+  /* 8-Node Brand-Accented Service Matrix */
+  .svc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 1280px) { .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 680px)  { .svc-grid { grid-template-columns: 1fr; } .res-strip { display: none; } }
+
+  .card {
+    background: linear-gradient(155deg, var(--brand-tint) 0%, var(--card) 58%);
+    border: 1px solid var(--brand-bd);
+    border-top: 2px solid var(--brand);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    transition: border-color 0.07s ease, box-shadow 0.07s ease;
+  }
+  .card:hover {
+    border-color: var(--brand);
+    box-shadow: 0 6px 24px -10px var(--brand-glow);
+  }
+
+  .svc-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .svc-name { font-size: 13.5px; }
+  .svc-port { font-family: var(--font-mono); font-size: 11px; color: var(--fg-muted); margin-top: 2px; }
+
+  .svc-meta {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 8px 0;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    margin-bottom: 10px;
+  }
+  .meta-box .k { font-size: 10px; color: var(--fg-dim); text-transform: uppercase; letter-spacing: 0.04em; }
+  .meta-box .v { font-family: var(--font-mono); font-size: 11.5px; color: var(--fg); margin-top: 1px; }
+
+  .svc-ep {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(10, 10, 12, 0.72);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 6px;
+    padding: 4px 8px;
+    margin-bottom: 10px;
+  }
+  .svc-ep code {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--fg-muted);
+  }
+  .svc-actions { display: flex; align-items: center; gap: 6px; }
+
+  /* Quick Endpoint Hub */
+  .ep-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 1180px) { .ep-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .ep-pill {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--brand);
+    border-radius: 8px;
+    padding: 9px 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ep-pill-lbl { font-size: 10.5px; color: var(--brand-2); font-weight: 600; }
+  .ep-pill-url { font-family: var(--font-mono); font-size: 11px; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ARTEX Log Console */
+  .console-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .input {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    outline: none;
+    min-width: 210px;
+  }
+  .input:focus { border-color: var(--border-strong); }
+  .pill-group { display: flex; gap: 4px; flex-wrap: wrap; }
+  .pill-btn {
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 6px;
+    border: 1px solid var(--brand-bd, var(--border));
+    background: var(--brand-tint, transparent);
+    color: var(--brand-2, var(--fg-muted));
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.06s ease, border-color 0.06s ease, color 0.06s ease;
+  }
+  .pill-btn:hover { filter: brightness(1.15); border-color: var(--brand, var(--border-strong)); }
+  .pill-btn.active {
+    background: var(--brand, var(--fg));
+    color: #0b0b0c;
+    border-color: var(--brand, var(--fg));
+    font-weight: 700;
+    box-shadow: 0 0 12px -2px var(--brand-glow);
+  }
+
+  .log-box {
+    background: #0c0c0e;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.55;
+    height: 410px;
+    overflow-y: auto;
+  }
+  .log-box.tall { height: calc(100vh - 230px); min-height: 460px; }
+  .log-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    border-left: 2px solid transparent;
+  }
+  .log-row:hover {
+    background: var(--brand-tint);
+    border-left-color: var(--brand);
+  }
+  .log-dot { width: 6px; height: 6px; border-radius: 99px; margin-top: 6px; flex-shrink: 0; }
+  .log-dot.info { background: var(--brand, #525252); }
+  .log-dot.warn { background: var(--amber); }
+  .log-dot.error { background: var(--red); }
+  .log-tag {
+    flex-shrink: 0;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: var(--brand-tint);
+    border: 1px solid var(--brand-bd);
+    color: var(--brand-2);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 18px;
+    min-width: 74px;
+    text-align: center;
+  }
+  .log-txt { min-width: 0; white-space: pre-wrap; word-break: break-word; color: #d4d4d8; }
+  .log-txt.warn { color: var(--amber); }
+  .log-txt.error { color: var(--red); }
+  .http-2xx { color: #34d399; font-weight: 600; }
+
+  /* Brand Color-Coded Multi-Terminal Grid */
+  .term-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 1100px) { .term-grid { grid-template-columns: 1fr; } }
+  .term-card {
+    background: #0c0c0e;
+    border: 1px solid var(--brand-bd);
+    border-top: 2px solid var(--brand);
+    border-radius: 9px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 4px 20px -10px var(--brand-glow);
+    transition: border-color 0.07s ease, box-shadow 0.07s ease;
+  }
+  .term-card:hover {
+    border-color: var(--brand);
+    box-shadow: 0 6px 26px -8px var(--brand-glow);
+  }
+  .term-card.maximized {
+    grid-column: 1 / -1;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 1px var(--brand-bd), 0 10px 32px -12px var(--brand-glow);
+  }
+  .term-card.maximized .term-body { height: 430px; }
+  .term-cnt {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.06);
+    color: var(--fg-muted);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .term-card.maximized .term-cnt {
+    background: var(--brand-tint);
+    color: var(--brand-2);
+    border-color: var(--brand-bd);
+  }
+  .grid-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .term-head {
+    background: linear-gradient(90deg, var(--brand-tint) 0%, #17171a 75%);
+    border-bottom: 1px solid var(--brand-bd);
+    padding: 7px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .term-title { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--fg); }
+  .term-sub { font-family: var(--font-mono); font-size: 10px; color: var(--brand-2); opacity: 0.85; }
+  .term-body {
+    height: 245px;
+    overflow-y: auto;
+    padding: 8px 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.52;
+    color: #d4d4d8;
+    background: radial-gradient(circle at top left, var(--brand-tint), transparent 55%), #0b0b0d;
+  }
+  .term-line { white-space: pre-wrap; word-break: break-word; padding: 1px 0; }
+
+  /* Tables */
+  .tbl-wrap { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th {
+    text-align: left;
+    padding: 10px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--fg-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+  td { padding: 9px 12px; border-bottom: 1px solid var(--border); color: var(--fg); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.025); }
+
+  /* Modal & Shutdown Overlay */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(6px);
+    display: none;
+    place-items: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .overlay.open { display: grid; }
+  .modal {
+    width: 100%;
+    max-width: 440px;
+    background: var(--card);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+  }
+  .modal h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+  .modal p { font-size: 12.5px; color: var(--fg-muted); margin-bottom: 16px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    background: var(--card);
+    border: 1px solid var(--border-strong);
+    color: var(--fg);
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity 0.08s ease-out, transform 0.08s ease-out;
+    z-index: 90;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* WAF & CAPTCHA HUB STYLES */
+  .waf-status-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 1100px) { .waf-status-grid { grid-template-columns: 1fr; } }
+  .waf-key-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 1280px) { .waf-key-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 760px)  { .waf-key-grid { grid-template-columns: 1fr; } }
+  .waf-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .waf-card:hover { border-color: var(--border-strong); }
+  .waf-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .waf-card-title { font-size: 13px; font-weight: 600; color: var(--fg); display: flex; align-items: center; gap: 7px; }
+  .waf-field { display: flex; flex-direction: column; gap: 4px; }
+  .waf-lbl { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--fg-muted); font-family: var(--font-mono); }
+  .waf-mask-hint { font-size: 10.5px; color: var(--emerald); font-family: var(--font-mono); }
+  .waf-inp-row { display: flex; align-items: center; gap: 5px; }
+  .waf-slot-list { display: flex; flex-direction: column; gap: 5px; }
+  .waf-slot-idx {
+    min-width: 24px;
+    height: 28px;
+    padding: 0 5px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.03);
+    color: var(--fg-muted);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .waf-slot-idx.saved { border-color: rgba(52,211,153,0.35); color: var(--emerald); }
+  .waf-add-key-btn {
+    padding: 1px 7px;
+    font-size: 10.5px;
+    height: 20px;
+    line-height: 1;
+    border-radius: 4px;
+  }
+  .waf-del-key-btn {
+    padding: 0 7px;
+    height: 28px;
+    color: var(--fg-muted);
+    flex-shrink: 0;
+  }
+  .waf-del-key-btn:hover { color: #f87171; border-color: rgba(248,113,113,0.45); }
+  .waf-inp {
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    padding: 0 9px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    outline: none;
+  }
+  .waf-inp:focus { border-color: #22d3ee; }
+  .waf-select {
+    height: 30px;
+    padding: 0 9px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    outline: none;
+  }
+  .waf-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--fg-muted);
+  }
+  .waf-code-box {
+    background: #0c0c0e;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 11px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #d4d4d8;
+    word-break: break-all;
+    white-space: pre-wrap;
+    max-height: 110px;
+    overflow-y: auto;
+  }
+  .btn-cyan {
+    background: rgba(6, 182, 212, 0.16);
+    border-color: rgba(34, 211, 238, 0.42);
+    color: #67e8f9;
+    font-weight: 600;
+  }
+  .btn-cyan:hover {
+    background: rgba(6, 182, 212, 0.28);
+    border-color: #22d3ee;
+    color: #ffffff;
+  }
+  .btn-emerald {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(52, 211, 153, 0.42);
+    color: #6ee7b7;
+    font-weight: 600;
+  }
+  .btn-emerald:hover {
+    background: rgba(16, 185, 129, 0.28);
+    border-color: #34d399;
+    color: #ffffff;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-brand">
+      <div class="brand-mark">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"/>
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+          <line x1="12" y1="22.08" x2="12" y2="12"/>
+        </svg>
+      </div>
+      <div class="sb-text">
+        <div class="brand-title gflow-text" data-svc="wsl">HEXSTRIKE AI</div>
+        <div class="brand-sub">CONTROL PLANE v7 · GFLOW</div>
+      </div>
+    </div>
+
+    <nav class="sb-nav">
+      <div class="sb-group-lbl">Control Plane</div>
+      <button class="nav-btn active" data-view="overview" onclick="switchView('overview')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        <span class="sb-text">Overview</span>
+        <span class="sb-badge tabular" id="sb-online-cnt">0/8</span>
+      </button>
+      <button class="nav-btn" data-view="consoles" onclick="switchView('consoles')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        <span class="sb-text">Live Consoles</span>
+        <span class="sb-badge tabular">8</span>
+      </button>
+      <button class="nav-btn" data-view="processes" onclick="switchView('processes')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>
+        <span class="sb-text">Processes</span>
+        <span class="sb-badge tabular" id="sb-proc-cnt">0</span>
+      </button>
+      <button class="nav-btn" data-view="repairlab" onclick="switchView('repairlab')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span class="sb-text">Repair Lab</span>
+        <span class="sb-badge">Bab 1–9</span>
+      </button>
+      <button class="nav-btn" data-view="wafhub" onclick="switchView('wafhub')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/><path d="M9 12l2 2 4-4"/></svg>
+        <span class="sb-text">WAF &amp; Captcha Hub</span>
+        <span class="sb-badge tabular" id="sb-waf-cnt">0/5</span>
+      </button>
+    </nav>
+
+    <div class="sb-footer">
+      <button class="btn btn-block" onclick="restartAllStack()" id="btn-restart-all">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        <span>Restart Stack</span>
+      </button>
+      <button class="btn btn-danger btn-block" onclick="openShutdownModal()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+        <span>SHUTDOWN ALL</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn" onclick="toggleSidebar()" title="Toggle Sidebar">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+      </button>
+      <div class="page-crumb">
+        <span id="top-title">Overview</span>
+        <span class="sub" id="top-sub">Service Matrix &amp; Unified Console</span>
+      </div>
+
+      <div class="res-strip tabular">
+        <div class="res-item">
+          <div class="res-top"><span>CPU</span><span id="res-cpu">0.0%</span></div>
+          <div class="res-bar"><div class="res-fill" id="bar-cpu" style="width:0%"></div></div>
+        </div>
+        <div class="res-item">
+          <div class="res-top"><span>RAM</span><span id="res-ram">0.0%</span></div>
+          <div class="res-bar"><div class="res-fill" id="bar-ram" style="width:0%"></div></div>
+        </div>
+        <div class="res-item">
+          <div class="res-top"><span>DISK</span><span id="res-dsk">0.0%</span></div>
+          <div class="res-bar"><div class="res-fill" id="bar-dsk" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <span class="badge badge-green tabular" id="hdr-status"><span class="dot"></span><span id="hdr-status-txt">ONLINE</span></span>
+      <span class="mono tabular" style="font-size:11px;color:var(--fg-dim)" id="hdr-uptime">0s</span>
+      <button class="btn btn-danger btn-xs" onclick="openShutdownModal()" title="Matikan semua layanan & tutup launcher">
+        SHUTDOWN ALL
+      </button>
+    </header>
+
+    <main class="content">
+      <!-- VIEW 1: OVERVIEW -->
+      <section class="view active" id="view-overview">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">Service Status Matrix (8 Nodes)</div>
+            <div class="sec-sub">Color-coded headless nodes with live GFlow telemetry &amp; instant log routing</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="sec-sub tabular" id="last-sync">Syncing...</span>
+            <button class="btn btn-xs" onclick="pollAll(true)">Refresh Now</button>
+          </div>
+        </div>
+
+        <div class="svc-grid" id="svc-grid"></div>
+        <div class="ep-strip" id="ep-strip"></div>
+
+        <!-- Embedded ARTEX Unified / Multi-Terminal Console -->
+        <div class="console-wrap">
+          <div class="sec-head">
+            <div class="sec-title">
+              <span>Live Service Logs</span>
+              <span class="badge badge-neutral tabular" id="ov-log-count">0 lines</span>
+            </div>
+            <div class="pill-group">
+              <button class="btn btn-xs" id="ov-expand-all-btn" style="display:none" onclick="toggleExpandAllPanes()">Expand All</button>
+              <button class="pill-btn active" id="ov-mode-unified" onclick="setOvMode('unified')">Unified Stream</button>
+              <button class="pill-btn" id="ov-mode-grid" onclick="setOvMode('grid')">Multi-Terminal Grid</button>
+            </div>
+          </div>
+
+          <div class="toolbar" id="ov-unified-bar">
+            <input type="text" class="input" id="ov-search" placeholder="Filter logs (e.g. 200, 202, mcp, error)..." oninput="syncSearch('ov', this.value)">
+            <div class="pill-group" id="ov-svc-pills"></div>
+            <div class="pill-group" id="ov-lvl-pills">
+              <button class="pill-btn active" data-lvl="all" onclick="setUnifiedLevel('all')">All</button>
+              <button class="pill-btn" data-lvl="info" onclick="setUnifiedLevel('info')">Info</button>
+              <button class="pill-btn" data-lvl="warn" onclick="setUnifiedLevel('warn')">Warn</button>
+              <button class="pill-btn" data-lvl="error" onclick="setUnifiedLevel('error')">Error</button>
+            </div>
+            <button class="btn btn-xs" id="ov-pause-btn" onclick="toggleUnifiedPause()">Pause</button>
+            <button class="btn btn-xs" id="ov-clear-btn" onclick="clearUnified()">Clear</button>
+          </div>
+
+          <div class="log-box" id="ov-unified-box"></div>
+          <div class="grid-bar" id="ov-grid-bar" style="display:none">
+            <input type="text" class="input" id="ov-grid-search" placeholder="Filter across all 8 panes (e.g. 200, 202, error)..." oninput="syncGridSearch('ov', this.value)">
+            <button class="pill-btn" id="ov-grid-err-btn" onclick="toggleGridErrorsOnly()">Errors &amp; Warns Only</button>
+            <span class="sec-sub tabular" id="ov-exp-count" style="margin-left:auto">0 expanded</span>
+          </div>
+          <div class="term-grid" id="ov-term-grid" style="display:none"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: FULL LIVE CONSOLES -->
+      <section class="view" id="view-consoles">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">
+              <span>Multi-Pane Brand Consoles</span>
+              <span class="badge badge-neutral tabular" id="full-log-count" style="display:none">0 lines</span>
+            </div>
+            <div class="sec-sub">Expanded panes automatically sort to the top · Color-coded GFlow streams</div>
+          </div>
+          <div class="pill-group">
+            <button class="btn btn-xs" id="full-expand-all-btn" onclick="toggleExpandAllPanes()">Expand All</button>
+            <button class="pill-btn active" id="full-mode-grid" onclick="setFullMode('grid')">8-Pane Grid</button>
+            <button class="pill-btn" id="full-mode-unified" onclick="setFullMode('unified')">Unified Stream</button>
+          </div>
+        </div>
+
+        <div class="grid-bar" id="full-grid-bar">
+          <input type="text" class="input" id="full-grid-search" placeholder="Filter across all 8 panes (e.g. 200, 202, mcp, error)..." oninput="syncGridSearch('full', this.value)">
+          <button class="pill-btn" id="full-grid-err-btn" onclick="toggleGridErrorsOnly()">Errors &amp; Warns Only</button>
+          <span class="sec-sub tabular" id="full-exp-count" style="margin-left:auto">0 expanded · auto-sorted top</span>
+        </div>
+
+        <div class="term-grid" id="full-term-grid"></div>
+
+        <div class="console-wrap" id="full-unified-wrap" style="display:none">
+          <div class="toolbar">
+            <input type="text" class="input" id="full-search" placeholder="Filter unified stream..." oninput="syncSearch('full', this.value)">
+            <div class="pill-group" id="full-svc-pills"></div>
+            <div class="pill-group" id="full-lvl-pills">
+              <button class="pill-btn active" data-lvl="all" onclick="setUnifiedLevel('all')">All</button>
+              <button class="pill-btn" data-lvl="info" onclick="setUnifiedLevel('info')">Info</button>
+              <button class="pill-btn" data-lvl="warn" onclick="setUnifiedLevel('warn')">Warn</button>
+              <button class="pill-btn" data-lvl="error" onclick="setUnifiedLevel('error')">Error</button>
+            </div>
+            <button class="btn btn-xs" id="full-pause-btn" onclick="toggleUnifiedPause()">Pause</button>
+            <button class="btn btn-xs" id="full-clear-btn" onclick="clearUnified()">Clear</button>
+          </div>
+          <div class="log-box tall" id="full-unified-box"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: PROCESSES -->
+      <section class="view" id="view-processes">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">Active Process &amp; Port Tree</div>
+            <div class="sec-sub">Monitor running runtimes, tunnels, and active security tools</div>
+          </div>
+          <button class="btn btn-xs" onclick="fetchProcesses()">Refresh PIDs</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>PID</th>
+                <th>Process</th>
+                <th>Listening Ports</th>
+                <th>RAM</th>
+                <th>Uptime</th>
+                <th>Command Line</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="proc-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 4: REPAIR LAB -->
+      <section class="view" id="view-repairlab">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">HexStrike Modular Repair Lab (Bab 1 – Bab 9)</div>
+            <div class="sec-sub">FIXpraja/modules/hexstrike/ architecture &amp; rollback safety</div>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Module</th>
+                <th>Component</th>
+                <th>Scope &amp; Behavior</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">Bab 1</td><td>Fast-Boot Launcher</td><td>Parallel startup &amp; instant TCP polling</td><td><span class="badge badge-green"><span class="dot"></span>ACTIVE</span></td></tr>
+              <tr><td class="mono">Bab 2</td><td>Anti-Hang Subprocess</td><td>STDIN=DEVNULL &amp; process-group timeout protection</td><td><span class="badge badge-green"><span class="dot"></span>ACTIVE</span></td></tr>
+              <tr><td class="mono">Bab 3</td><td>Localhost Bind Lock</td><td>Binds :8888, :8889, :8890, :9889 strictly to 127.0.0.1</td><td><span class="badge badge-green"><span class="dot"></span>ACTIVE</span></td></tr>
+              <tr><td class="mono">Bab 4</td><td>Log Rotation &amp; Guard</td><td>5 MB x 3 rotating logs &amp; anti-duplicate guard</td><td><span class="badge badge-green"><span class="dot"></span>ACTIVE</span></td></tr>
+              <tr><td class="mono">Bab 5</td><td>End-to-End Audit Suite</td><td>Automated port, HTTP, OAuth &amp; tunnel verifier</td><td><span class="badge badge-green"><span class="dot"></span>ACTIVE</span></td></tr>
+              <tr><td class="mono">Bab 6</td><td>Headless Supervisor</td><td>Runs all 7 services hidden with rotated logs/services/*.log</td><td><span class="badge badge-green"><span class="dot"></span>ACTIVE</span></td></tr>
+              <tr><td class="mono">Bab 7</td><td>Master Shutdown Engine</td><td>Detached PID/port reaper &amp; per-service restart API</td><td><span class="badge badge-green"><span class="dot"></span>ACTIVE</span></td></tr>
+              <tr><td class="mono">Bab 8</td><td>ARTEX Control Panel v7</td><td>Brand-colored GFlow UI, Ngrok 200/202 telemetry &amp; unified consoles</td><td><span class="badge badge-green"><span class="dot"></span>ACTIVE</span></td></tr>
+              <tr><td class="mono">Bab 9</td><td>Health Check &amp; Rollback</td><td>Full Bab 1–8 rollback menu &amp; Bab 9 health verifier</td><td><span class="badge badge-green"><span class="dot"></span>ACTIVE</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 5: WAF & CAPTCHA BYPASS HUB -->
+      <section class="view" id="view-wafhub">
+        <!-- BAGIAN 1: STATUS PLANE & MESIN LOKAL GRATIS -->
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">WAF &amp; Captcha Bypass Plane</div>
+            <div class="sec-sub">FIXpraja/modules/waf_captcha/ (:8899) &amp; Chrome CDP Stealth (:9222)</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn btn-xs" onclick="loadWafConfig(true)">Refresh Status</button>
+            <button class="btn btn-cyan btn-xs" id="waf-btn-restart-bridge" onclick="restartWafBridge()">Start / Restart Bridge (:8899)</button>
+          </div>
+        </div>
+
+        <div class="waf-status-grid">
+          <div class="waf-card" style="border-top:2px solid #06b6d4">
+            <div class="waf-card-head">
+              <div class="waf-card-title">Captcha Vision Bridge</div>
+              <span class="badge badge-neutral" id="waf-st-bridge"><span class="dot"></span>CHECKING</span>
+            </div>
+            <div class="mono" style="font-size:11px;color:var(--fg-muted)">Endpoint: 127.0.0.1:8899</div>
+            <div class="mono" style="font-size:11px;color:var(--fg-dim)" id="waf-st-capture">Latest capture: -</div>
+          </div>
+
+          <div class="waf-card" style="border-top:2px solid #3b82f6">
+            <div class="waf-card-head">
+              <div class="waf-card-title">Chrome CDP Stealth (:9222)</div>
+              <span class="badge badge-neutral" id="waf-st-cdp"><span class="dot"></span>CHECKING</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--fg-muted)">Extensions: <b>NoneCap</b> (hCaptcha), <b>Buster + Whisper</b> (Audio), <b>Vision Bridge</b></div>
+            <div class="mono" style="font-size:11px;color:var(--fg-dim)">Profile: fast-cdp-mcp\.chrome-profile</div>
+          </div>
+
+          <div class="waf-card" style="border-top:2px solid #10b981">
+            <div class="waf-card-head">
+              <div class="waf-card-title">local_stealth Engine</div>
+              <span class="badge badge-green"><span class="dot"></span>FREE / 0 CREDITS</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--fg-muted)"><code>curl_cffi</code> (chrome131 TLS/H2) + <code>nodriver</code> + NoneCap auto-solve</div>
+            <div style="display:flex;justify-content:flex-end">
+              <button class="btn btn-emerald btn-xs" onclick="testSingleProvider('local_stealth')">Test Local Stealth</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- BAGIAN 2: FORM PENGATURAN API KEY (5 PROVIDER CLOUD + PARAMETER) -->
+        <div class="sec-head" style="margin-top:4px">
+          <div>
+            <div class="sec-title">Pengaturan API Key Multi-Provider (config/fixpraja.env)</div>
+            <div class="sec-sub">Klik + Add Key di tiap provider untuk menambah Key #1, #2, #3... (otomatis failover ke key berikutnya saat kuota habis)</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="mono" style="font-size:11px;color:var(--fg-muted)" id="waf-save-msg"></span>
+            <button class="btn btn-emerald" id="waf-btn-save" onclick="saveWafConfig()">Save Configuration</button>
+          </div>
+        </div>
+
+        <div class="waf-key-grid">
+          <!-- ZenRows -->
+          <div class="waf-card">
+            <div class="waf-card-head">
+              <div class="waf-card-title">ZenRows</div>
+              <span class="badge badge-neutral" id="waf-badge-zenrows"><span class="dot"></span>NOT SET</span>
+            </div>
+            <div class="waf-field">
+              <div class="waf-lbl">
+                <span>ZENROWS_API_KEY</span>
+                <button type="button" class="btn btn-xs waf-add-key-btn" onclick="addWafKeySlot('ZENROWS_API_KEY')">+ Add Key</button>
+              </div>
+              <div class="waf-slot-list" id="waf-slots-ZENROWS_API_KEY"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto">
+              <span style="font-size:11px;color:var(--fg-dim)">js_render + premium_proxy</span>
+              <button type="button" class="btn btn-xs" onclick="testSingleProvider('zenrows')">Test Provider</button>
+            </div>
+          </div>
+
+          <!-- Scrapfly -->
+          <div class="waf-card">
+            <div class="waf-card-head">
+              <div class="waf-card-title">Scrapfly</div>
+              <span class="badge badge-neutral" id="waf-badge-scrapfly"><span class="dot"></span>NOT SET</span>
+            </div>
+            <div class="waf-field">
+              <div class="waf-lbl">
+                <span>SCRAPFLY_API_KEY</span>
+                <button type="button" class="btn btn-xs waf-add-key-btn" onclick="addWafKeySlot('SCRAPFLY_API_KEY')">+ Add Key</button>
+              </div>
+              <div class="waf-slot-list" id="waf-slots-SCRAPFLY_API_KEY"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto">
+              <span style="font-size:11px;color:var(--fg-dim)">asp=true + render_js=true</span>
+              <button type="button" class="btn btn-xs" onclick="testSingleProvider('scrapfly')">Test Provider</button>
+            </div>
+          </div>
+
+          <!-- ScraperAPI -->
+          <div class="waf-card">
+            <div class="waf-card-head">
+              <div class="waf-card-title">ScraperAPI</div>
+              <span class="badge badge-neutral" id="waf-badge-scraperapi"><span class="dot"></span>NOT SET</span>
+            </div>
+            <div class="waf-field">
+              <div class="waf-lbl">
+                <span>SCRAPERAPI_API_KEY</span>
+                <button type="button" class="btn btn-xs waf-add-key-btn" onclick="addWafKeySlot('SCRAPERAPI_API_KEY')">+ Add Key</button>
+              </div>
+              <div class="waf-slot-list" id="waf-slots-SCRAPERAPI_API_KEY"></div>
+            </div>
+            <label class="waf-toggle-row" style="cursor:pointer">
+              <span><b>SCRAPERAPI_ULTRA</b> (Off = Free render=true)</span>
+              <input type="checkbox" id="waf-SCRAPERAPI_ULTRA" style="accent-color:#34d399;width:15px;height:15px">
+            </label>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto">
+              <span style="font-size:11px;color:var(--fg-dim)" id="waf-scraperapi-mode-lbl">Mode: Free Tier</span>
+              <button type="button" class="btn btn-xs" onclick="testSingleProvider('scraperapi')">Test Provider</button>
+            </div>
+          </div>
+
+          <!-- Crawlbase -->
+          <div class="waf-card">
+            <div class="waf-card-head">
+              <div class="waf-card-title">Crawlbase</div>
+              <span class="badge badge-neutral" id="waf-badge-crawlbase"><span class="dot"></span>NOT SET</span>
+            </div>
+            <div class="waf-field">
+              <div class="waf-lbl">
+                <span>CRAWLBASE_TOKEN (Normal)</span>
+                <button type="button" class="btn btn-xs waf-add-key-btn" onclick="addWafKeySlot('CRAWLBASE_TOKEN')">+ Add Key</button>
+              </div>
+              <div class="waf-slot-list" id="waf-slots-CRAWLBASE_TOKEN"></div>
+            </div>
+            <div class="waf-field">
+              <div class="waf-lbl">
+                <span>CRAWLBASE_JS_TOKEN (Opsional)</span>
+                <button type="button" class="btn btn-xs waf-add-key-btn" onclick="addWafKeySlot('CRAWLBASE_JS_TOKEN')">+ Add Key</button>
+              </div>
+              <div class="waf-slot-list" id="waf-slots-CRAWLBASE_JS_TOKEN"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto">
+              <span style="font-size:11px;color:var(--fg-dim)">Normal + JS Rendering</span>
+              <button type="button" class="btn btn-xs" onclick="testSingleProvider('crawlbase')">Test Provider</button>
+            </div>
+          </div>
+
+          <!-- Bright Data (Uniform 1-Column Card) -->
+          <div class="waf-card">
+            <div class="waf-card-head">
+              <div class="waf-card-title">Bright Data</div>
+              <span class="badge badge-neutral" id="waf-badge-brightdata"><span class="dot"></span>NOT SET</span>
+            </div>
+            <div class="waf-field">
+              <div class="waf-lbl">
+                <span>BRIGHTDATA_API_KEY</span>
+                <button type="button" class="btn btn-xs waf-add-key-btn" onclick="addWafKeySlot('BRIGHTDATA_API_KEY')">+ Add Key</button>
+              </div>
+              <div class="waf-slot-list" id="waf-slots-BRIGHTDATA_API_KEY"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+              <div class="waf-field">
+                <div class="waf-lbl"><span>CUSTOMER_ID</span></div>
+                <input type="text" class="waf-inp" id="waf-BRIGHTDATA_CUSTOMER_ID" placeholder="hl_xxxxxxxx" autocomplete="off">
+              </div>
+              <div class="waf-field">
+                <div class="waf-lbl"><span>DATASET_ID</span></div>
+                <input type="text" class="waf-inp" id="waf-BRIGHTDATA_DATASET_ID" value="gd_m6gjtfmeh43we6cqc" placeholder="gd_m6gjtfmeh43we6cqc" autocomplete="off">
+              </div>
+            </div>
+            <div class="waf-field">
+              <div class="waf-lbl"><span>BRIGHTDATA_ZONE (Opsional)</span></div>
+              <input type="text" class="waf-inp" id="waf-BRIGHTDATA_ZONE" placeholder="unlocker_zone (optional)" autocomplete="off">
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto">
+              <span style="font-size:11px;color:var(--fg-dim)">Fetch API / Web Unlocker</span>
+              <button type="button" class="btn btn-xs" onclick="testSingleProvider('brightdata')">Test Provider</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- BAGIAN 3: LIVE WAF BYPASS RUNNER & BENCHMARK TABLE -->
+        <div class="sec-head" style="margin-top:4px">
+          <div>
+            <div class="sec-title">Live WAF Bypass Runner &amp; Benchmark</div>
+            <div class="sec-sub">Uji penetrasi anti-bot (Cloudflare, Akamai, hCaptcha) secara Race, Benchmark paralel, atau Single Provider</div>
+          </div>
+          <div class="mono" style="font-size:11px;color:var(--fg-muted)" id="waf-bench-summary">Ready</div>
+        </div>
+
+        <div class="console-wrap">
+          <div class="toolbar">
+            <input type="text" class="input" id="waf-test-url" style="flex:1;min-width:260px" value="https://www.scrapingcourse.com/antibot-challenge" placeholder="https://www.scrapingcourse.com/antibot-challenge">
+            <select class="waf-select" id="waf-test-mode">
+              <option value="race">Race — Tercepat Menang</option>
+              <option value="benchmark">Benchmark — Semua Paralel</option>
+              <option value="single">Single Provider</option>
+            </select>
+            <select class="waf-select" id="waf-test-provider">
+              <option value="all">Provider: All Configured</option>
+              <option value="local_stealth">local_stealth (Free Local)</option>
+              <option value="zenrows">zenrows</option>
+              <option value="scrapfly">scrapfly</option>
+              <option value="scraperapi">scraperapi</option>
+              <option value="crawlbase">crawlbase</option>
+              <option value="brightdata">brightdata</option>
+            </select>
+            <button class="btn btn-cyan" id="waf-exec-btn" onclick="runWafTest()">Execute Bypass</button>
+          </div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Provider</th>
+                  <th>Mode</th>
+                  <th>HTTP Status</th>
+                  <th>Waktu (detik)</th>
+                  <th>Ukuran HTML</th>
+                  <th>Hasil / Title</th>
+                </tr>
+              </thead>
+              <tbody id="waf-bench-tbody">
+                <tr><td colspan="6" style="color:var(--fg-dim);text-align:center;padding:16px">Belum ada pengujian dijalankan. Klik <b>Execute Bypass</b> atau <b>Test Provider</b>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- BAGIAN 4: SESSION COOKIE & CLI HEADER HARVESTER (:9222) -->
+        <div class="sec-head" style="margin-top:4px">
+          <div>
+            <div class="sec-title">Session Cookie &amp; CLI Header Harvester (:9222)</div>
+            <div class="sec-sub">Ekstrak cookie terautentikasi (cf_clearance, token, CSRF) &amp; User-Agent dari tab aktif Chrome CDP untuk ffuf &amp; nuclei</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="badge badge-neutral tabular" id="waf-sess-cnt">0 cookies</span>
+          </div>
+        </div>
+
+        <div class="console-wrap">
+          <div class="toolbar">
+            <input type="text" class="input" id="waf-sess-domain" style="min-width:240px" placeholder="Filter domain (misal: buffer.com atau kosongkan)">
+            <button class="btn btn-emerald" id="waf-harvest-btn" onclick="harvestCdpSession()">Harvest Session from Chrome CDP</button>
+            <span class="mono" style="font-size:11px;color:var(--fg-dim)" id="waf-sess-ua">UA: -</span>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+            <div class="waf-field">
+              <div class="waf-lbl">
+                <span>ffuf CLI Headers</span>
+                <button type="button" class="btn btn-xs" onclick="copyWafCode('waf-cli-ffuf')">Copy</button>
+              </div>
+              <div class="waf-code-box" id="waf-cli-ffuf">-H "Cookie: ..." -H "User-Agent: ..."</div>
+            </div>
+            <div class="waf-field">
+              <div class="waf-lbl">
+                <span>nuclei CLI Headers</span>
+                <button type="button" class="btn btn-xs" onclick="copyWafCode('waf-cli-nuclei')">Copy</button>
+              </div>
+              <div class="waf-code-box" id="waf-cli-nuclei">-H "Cookie: ..." -H "User-Agent: ..."</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- Shutdown Confirmation Modal -->
+<div class="overlay" id="shutdown-modal">
+  <div class="modal">
+    <h3>Shutdown All HexStrike Services?</h3>
+    <p>Ini akan mematikan <strong>Flask (:8888)</strong>, <strong>WIN MCP (:8889)</strong>, <strong>OAuth Proxy (:8890)</strong>, <strong>Fast-CDP (:3100)</strong>, <strong>Ngrok</strong>, <strong>Cloudflare Tunnel</strong>, <strong>WSL2 Kali MCP</strong>, serta menutup jendela <strong>HexStrike Control Launcher</strong>.</p>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeShutdownModal()">Cancel</button>
+      <button class="btn btn-danger" id="btn-confirm-shutdown" onclick="confirmShutdownAll()">Yes, Shutdown Everything</button>
+    </div>
+  </div>
+</div>
+
+<!-- Post-Shutdown Screen -->
+<div class="overlay" id="stopped-overlay">
+  <div class="modal" style="text-align:center">
+    <div style="margin-bottom:10px"><span class="badge badge-red"><span class="dot"></span>SYSTEM STOPPED</span></div>
+    <h3>HexStrike Safely Shut Down</h3>
+    <p>Seluruh layanan background, tunnel, bridge WSL2, dan jendela PowerShell Administrator telah dimatikan. Anda dapat menutup tab browser ini sekarang.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API_KEY = (document.querySelector('meta[name="hex-api-key"]') || {}).content || '';
+const ORIGIN = window.location.origin;
+
+const SVC_ORDER = ['server', 'mcp', 'oauth', 'fastcdp', 'wsl', 'ngrok', 'cloudflare', 'burp'];
+const LOG_SVCS  = ['server', 'mcp', 'oauth', 'fastcdp', 'wsl', 'ngrok', 'cloudflare', 'launcher'];
+
+const SVC_META = {
+  server:     { tag: 'FLASK',      sub: 'Core API :8888' },
+  mcp:        { tag: 'WIN-MCP',    sub: 'Gateway :8889' },
+  oauth:      { tag: 'OAUTH',      sub: 'Auth Proxy :8890' },
+  fastcdp:    { tag: 'FAST-CDP',   sub: 'Browser :3100' },
+  wsl:        { tag: 'WSL-KALI',   sub: 'Kali Bridge :9889' },
+  ngrok:      { tag: 'NGROK',      sub: 'Tunnel + HTTP 200/202' },
+  cloudflare: { tag: 'CLOUDFLARE', sub: 'Edge Tunnel' },
+  burp:       { tag: 'BURP-PRO',   sub: 'Ext Proxy :2027' },
+  launcher:   { tag: 'LAUNCHER',   sub: 'Supervisor' }
+};
+
+let state = {
+  view: 'overview',
+  ovMode: 'unified',
+  fullMode: 'grid',
+  ovSvcFilter: 'all',
+  ovLevel: 'all',
+  searchQuery: '',
+  unifiedPaused: false,
+  unifiedEntries: [],
+  unifiedHiddenSigs: new Set(),
+  svcLogs: {},
+  termHiddenLines: {},
+  termPaused: {},
+  termExpandedOrder: [],
+  gridSearchQuery: '',
+  gridErrorsOnly: false,
+  lastRenderSig: {},
+  services: {},
+  processes: []
+};
+
+function apiHeaders() {
+  const h = { 'Content-Type': 'application/json' };
+  if (API_KEY) h['X-API-Key'] = API_KEY;
+  return h;
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function formatLogLine(raw) {
+  let clean = escHtml(raw).replace(/\x1b\[[0-9;]*m/g, '');
+  // Highlight HTTP 200 / 202 status badges cleanly
+  clean = clean.replace(/\b(200 OK|202 Accepted|204 No Content)\b/g, '<span class="http-2xx">$1</span>');
+  return clean;
+}
+
+function fmtUptime(sec) {
+  sec = Math.floor(sec || 0);
+  if (sec < 60) return sec + 's';
+  const m = Math.floor(sec / 60);
+  if (m < 60) return m + 'm ' + (sec % 60) + 's';
+  const h = Math.floor(m / 60);
+  return h + 'h ' + (m % 60) + 'm';
+}
+
+function copyText(txt) {
+  navigator.clipboard.writeText(txt).then(() => showToast('Copied: ' + txt));
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+}
+
+function switchView(v) {
+  state.view = v;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('active', s.id === 'view-' + v));
+  const titles = {
+    overview: ['Overview', 'Service Matrix & Unified Console'],
+    consoles: ['Live Consoles', 'Multi-Pane & Unified Terminal Streams'],
+    processes: ['Processes', 'Active Windows & WSL Process Tree'],
+    repairlab: ['Repair Lab', 'Modular Bab 1 – Bab 9 Architecture'],
+    wafhub: ['WAF & Captcha Hub', 'Multi-Provider Unlocker, API Keys & CDP Session Harvester']
+  };
+  document.getElementById('top-title').textContent = titles[v][0];
+  document.getElementById('top-sub').textContent = titles[v][1];
+  if (v === 'consoles') {
+    if (state.fullMode === 'grid') {
+      syncAllTermPaneClasses();
+      for (const s of LOG_SVCS) {
+        if (state.svcLogs[s]) renderSingleGridLog(s, 'full', true);
+      }
+      loadAllGridLogs('full');
+    } else {
+      renderUnified('full', true);
+      fetchUnifiedLogs();
+    }
+  }
+  if (v === 'processes') fetchProcesses();
+  if (v === 'wafhub') loadWafConfig(false);
+}
+
+function setOvMode(m) {
+  state.ovMode = m;
+  document.getElementById('ov-mode-unified').classList.toggle('active', m === 'unified');
+  document.getElementById('ov-mode-grid').classList.toggle('active', m === 'grid');
+  document.getElementById('ov-unified-bar').style.display = m === 'unified' ? 'flex' : 'none';
+  document.getElementById('ov-unified-box').style.display = m === 'unified' ? 'block' : 'none';
+  document.getElementById('ov-grid-bar').style.display = m === 'grid' ? 'flex' : 'none';
+  document.getElementById('ov-term-grid').style.display = m === 'grid' ? 'grid' : 'none';
+  const expAllOv = document.getElementById('ov-expand-all-btn');
+  if (expAllOv) expAllOv.style.display = m === 'grid' ? 'inline-flex' : 'none';
+  if (m === 'grid') {
+    syncAllTermPaneClasses();
+    for (const s of LOG_SVCS) {
+      if (state.svcLogs[s]) renderSingleGridLog(s, 'ov', true);
+    }
+    loadAllGridLogs('ov');
+  } else {
+    renderUnified('ov', true);
+  }
+}
+
+function setFullMode(m) {
+  state.fullMode = m;
+  document.getElementById('full-mode-grid').classList.toggle('active', m === 'grid');
+  document.getElementById('full-mode-unified').classList.toggle('active', m === 'unified');
+  document.getElementById('full-grid-bar').style.display = m === 'grid' ? 'flex' : 'none';
+  document.getElementById('full-term-grid').style.display = m === 'grid' ? 'grid' : 'none';
+  document.getElementById('full-unified-wrap').style.display = m === 'unified' ? 'block' : 'none';
+  const expAllFull = document.getElementById('full-expand-all-btn');
+  if (expAllFull) expAllFull.style.display = m === 'grid' ? 'inline-flex' : 'none';
+  const fullCnt = document.getElementById('full-log-count');
+  if (fullCnt) fullCnt.style.display = m === 'unified' ? 'inline-flex' : 'none';
+  if (m === 'grid') {
+    syncAllTermPaneClasses();
+    for (const s of LOG_SVCS) {
+      if (state.svcLogs[s]) renderSingleGridLog(s, 'full', true);
+    }
+    loadAllGridLogs('full');
+  } else {
+    renderUnified('full', true);
+    fetchUnifiedLogs();
+  }
+}
+
+function syncGridSearch(source, val) {
+  state.gridSearchQuery = val;
+  const other = source === 'ov' ? 'full-grid-search' : 'ov-grid-search';
+  const otherEl = document.getElementById(other);
+  if (otherEl && otherEl.value !== val) otherEl.value = val;
+  for (const s of LOG_SVCS) {
+    renderSingleGridLog(s, 'ov', true);
+    renderSingleGridLog(s, 'full', true);
+  }
+}
+
+function toggleGridErrorsOnly() {
+  state.gridErrorsOnly = !state.gridErrorsOnly;
+  ['ov-grid-err-btn', 'full-grid-err-btn'].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) b.classList.toggle('active', state.gridErrorsOnly);
+  });
+  for (const s of LOG_SVCS) {
+    renderSingleGridLog(s, 'ov', true);
+    renderSingleGridLog(s, 'full', true);
+  }
+}
+
+function syncSearch(source, val) {
+  state.searchQuery = val;
+  const other = source === 'ov' ? 'full-search' : 'ov-search';
+  const otherEl = document.getElementById(other);
+  if (otherEl && otherEl.value !== val) otherEl.value = val;
+  renderUnified('ov', true);
+  renderUnified('full', true);
+}
+
+function setUnifiedLevel(lvl) {
+  state.ovLevel = lvl;
+  ['ov-lvl-pills', 'full-lvl-pills'].forEach(id => {
+    const box = document.getElementById(id);
+    if (!box) return;
+    box.querySelectorAll('.pill-btn').forEach(b => b.classList.toggle('active', b.dataset.lvl === lvl));
+  });
+  renderUnified('ov', true);
+  renderUnified('full', true);
+}
+
+function setOvSvcFilter(svc) {
+  state.ovSvcFilter = svc;
+  ['ov-svc-pills', 'full-svc-pills'].forEach(id => {
+    const box = document.getElementById(id);
+    if (!box) return;
+    box.querySelectorAll('.pill-btn').forEach(b => b.classList.toggle('active', b.dataset.svc === svc));
+  });
+  renderUnified('ov', true);
+  renderUnified('full', true);
+}
+
+function toggleUnifiedPause() {
+  state.unifiedPaused = !state.unifiedPaused;
+  const txt = state.unifiedPaused ? 'Resume' : 'Pause';
+  ['ov-pause-btn', 'full-pause-btn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  });
+  showToast(state.unifiedPaused ? 'Unified stream paused' : 'Unified stream live');
+}
+
+function clearUnified() {
+  if (state.unifiedHiddenSigs.size > 0 && state.unifiedEntries.every(e => state.unifiedHiddenSigs.has(e.service + '|' + e.text))) {
+    // Restore if already cleared
+    state.unifiedHiddenSigs.clear();
+    ['ov-clear-btn', 'full-clear-btn'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = 'Clear'; });
+    showToast('Restored log history');
+  } else {
+    for (const e of state.unifiedEntries) {
+      state.unifiedHiddenSigs.add(e.service + '|' + e.text);
+    }
+    ['ov-clear-btn', 'full-clear-btn'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = 'Restore'; });
+    showToast('Cleared (new incoming logs will still appear)');
+  }
+  renderUnified('ov', true);
+  renderUnified('full', true);
+}
+
+function setPaneExpanded(svc, expanded) {
+  state.termExpandedOrder = state.termExpandedOrder.filter(s => s !== svc);
+  if (expanded) {
+    state.termExpandedOrder.push(svc);
+  }
+}
+
+function jumpToServiceLog(svc) {
+  if (svc === 'burp') {
+    showToast('Burp Suite Pro runs externally on 127.0.0.1:2027');
+    return;
+  }
+  setPaneExpanded(svc, true);
+  switchView('consoles');
+  setFullMode('grid');
+  syncAllTermPaneClasses();
+  const grid = document.getElementById('full-term-grid');
+  if (grid) grid.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+}
+
+async function controlService(svc, action) {
+  showToast(`${action.toUpperCase()} ${svc}...`);
+  try {
+    const r = await fetch(`/api/system/service/${svc}/${action}`, {
+      method: 'POST',
+      headers: apiHeaders()
+    });
+    const d = await r.json();
+    if (d.ok) {
+      showToast(`${svc}: ${action} triggered`);
+      setTimeout(fetchServices, 1200);
+    } else {
+      showToast('Error: ' + (d.error || 'Failed'));
+    }
+  } catch (e) {
+    showToast('Request failed: ' + e.message);
+  }
+}
+
+async function restartAllStack() {
+  const btn = document.getElementById('btn-restart-all');
+  btn.disabled = true;
+  showToast('Restarting background services...');
+  try {
+    await fetch('/api/system/restart-all', { method: 'POST', headers: apiHeaders() });
+    setTimeout(() => { fetchServices(); btn.disabled = false; showToast('Stack restart complete'); }, 2200);
+  } catch (e) {
+    btn.disabled = false;
+    showToast('Restart error: ' + e.message);
+  }
+}
+
+function openShutdownModal() {
+  document.getElementById('shutdown-modal').classList.add('open');
+}
+function closeShutdownModal() {
+  document.getElementById('shutdown-modal').classList.remove('open');
+}
+
+async function confirmShutdownAll() {
+  const btn = document.getElementById('btn-confirm-shutdown');
+  btn.disabled = true;
+  btn.textContent = 'Shutting down...';
+  try {
+    await fetch('/api/system/shutdown-all', { method: 'POST', headers: apiHeaders() });
+  } catch (_) {}
+  closeShutdownModal();
+  document.getElementById('stopped-overlay').classList.add('open');
+  document.getElementById('hdr-status').className = 'badge badge-red';
+  document.getElementById('hdr-status-txt').textContent = 'OFFLINE';
+}
+
+function renderServiceCards() {
+  const grid = document.getElementById('svc-grid');
+  let onlineCount = 0;
+  let html = '';
+
+  for (const key of SVC_ORDER) {
+    const s = state.services[key] || { key, name: key.toUpperCase(), port: 0, running: false, managed: true, endpoint: '' };
+    if (s.running) onlineCount++;
+    const badgeCls = s.running ? 'badge-green' : (s.managed ? 'badge-red' : 'badge-amber');
+    const badgeTxt = s.running ? 'RUNNING' : (s.managed ? 'OFFLINE' : 'STANDBY');
+    const portStr  = s.port > 0 ? ':' + s.port : 'EDGE TUNNEL';
+    const pidStr   = s.pid ? '#' + s.pid : '—';
+    const ramStr   = s.running && s.memory_mb ? s.memory_mb.toFixed(1) + ' MB' : '—';
+    const upStr    = s.running && s.uptime_sec ? fmtUptime(s.uptime_sec) : '—';
+
+    html += `
+      <div class="card" data-svc="${key}">
+        <div class="svc-top">
+          <div>
+            <div class="svc-name gflow-text" data-svc="${key}">${escHtml(s.name)}</div>
+            <div class="svc-port tabular">${portStr}</div>
+          </div>
+          <span class="badge ${badgeCls}"><span class="dot"></span>${badgeTxt}</span>
+        </div>
+        <div class="svc-meta tabular">
+          <div class="meta-box"><div class="k">PID</div><div class="v">${pidStr}</div></div>
+          <div class="meta-box"><div class="k">RAM</div><div class="v">${ramStr}</div></div>
+          <div class="meta-box"><div class="k">Uptime</div><div class="v">${upStr}</div></div>
+        </div>
+        <div class="svc-ep">
+          <code title="${escHtml(s.endpoint || '')}">${escHtml(s.endpoint || '—')}</code>
+          <button class="btn btn-xs" onclick="copyText('${escHtml(s.endpoint || '')}')">Copy</button>
+        </div>
+        <div class="svc-actions">
+          <button class="btn btn-xs" style="flex:1" onclick="jumpToServiceLog('${key}')">Logs</button>
+          ${s.managed
+            ? `<button class="btn btn-xs" style="flex:1" onclick="controlService('${key}','restart')">Restart</button>`
+            : `<span class="sec-sub" style="flex:1;text-align:center">External</span>`
+          }
+        </div>
+      </div>`;
+  }
+  grid.innerHTML = html;
+  document.getElementById('sb-online-cnt').textContent = `${onlineCount}/${SVC_ORDER.length}`;
+
+  const epItems = [
+    { svc: 'server',     lbl: 'Control Panel',     url: ORIGIN + '/' },
+    { svc: 'mcp',        lbl: 'WIN MCP Local',     url: (state.services.mcp || {}).endpoint || '' },
+    { svc: 'wsl',        lbl: 'WSL2 Kali MCP',     url: (state.services.wsl || {}).endpoint || '' },
+    { svc: 'cloudflare', lbl: 'Cloudflare Public', url: (state.services.cloudflare || {}).endpoint || '' },
+  ];
+  document.getElementById('ep-strip').innerHTML = epItems.map(it => `
+    <div class="ep-pill" data-svc="${it.svc}">
+      <div style="min-width:0">
+        <div class="ep-pill-lbl">${escHtml(it.lbl)}</div>
+        <div class="ep-pill-url">${escHtml(it.url)}</div>
+      </div>
+      <button class="btn btn-xs" onclick="copyText('${escHtml(it.url)}')">Copy</button>
+    </div>
+  `).join('');
+}
+
+async function fetchServices() {
+  try {
+    const r = await fetch('/api/services/status', { headers: API_KEY ? { 'X-API-Key': API_KEY } : {} });
+    if (!r.ok) return;
+    const d = await r.json();
+    if (d.services) {
+      state.services = d.services;
+      renderServiceCards();
+    }
+    document.getElementById('last-sync').textContent = 'Synced ' + new Date().toLocaleTimeString();
+  } catch (_) {}
+}
+
+async function fetchHealth() {
+  try {
+    const r = await fetch('/api/telemetry', { headers: apiHeaders() });
+    if (!r.ok) throw new Error('offline');
+    const d = await r.json();
+    const m = d.system_metrics || (d.telemetry && d.telemetry.system_metrics);
+    if (m) {
+      const cpu = Number(m.cpu_percent || 0);
+      const ram = Number(m.memory_percent || 0);
+      const dsk = Number(m.disk_usage || 0);
+      document.getElementById('res-cpu').textContent = cpu.toFixed(1) + '%';
+      document.getElementById('bar-cpu').style.width = Math.min(100, cpu) + '%';
+      document.getElementById('bar-cpu').style.background = cpu > 80 ? '#f87171' : (cpu > 60 ? '#fbbf24' : '#94a3b8');
+
+      document.getElementById('res-ram').textContent = ram.toFixed(1) + '%';
+      document.getElementById('bar-ram').style.width = Math.min(100, ram) + '%';
+      document.getElementById('bar-ram').style.background = ram > 85 ? '#f87171' : '#94a3b8';
+
+      document.getElementById('res-dsk').textContent = dsk.toFixed(1) + '%';
+      document.getElementById('bar-dsk').style.width = Math.min(100, dsk) + '%';
+    }
+    document.getElementById('hdr-uptime').textContent = fmtUptime(d.uptime_seconds || d.uptime || 0);
+    document.getElementById('hdr-status').className = 'badge badge-green tabular';
+    document.getElementById('hdr-status-txt').textContent = 'ONLINE';
+  } catch (_) {
+    document.getElementById('hdr-status').className = 'badge badge-red tabular';
+    document.getElementById('hdr-status-txt').textContent = 'OFFLINE';
+  }
+}
+
+async function fetchUnifiedLogs() {
+  if (state.unifiedPaused) return;
+  try {
+    const r = await fetch('/api/logs/unified?lines=320', { headers: apiHeaders() });
+    if (!r.ok) return;
+    const d = await r.json();
+    state.unifiedEntries = d.entries || [];
+    if (state.view === 'overview' && state.ovMode === 'unified') renderUnified('ov', false);
+    if (state.view === 'consoles' && state.fullMode === 'unified') renderUnified('full', false);
+  } catch (_) {}
+}
+
+function renderUnified(prefix, force = false) {
+  const box = document.getElementById(prefix + '-unified-box');
+  if (!box) return;
+  const q = (state.searchQuery || '').trim().toLowerCase();
+  const lvl = state.ovLevel;
+  const svcF = state.ovSvcFilter;
+
+  const filtered = state.unifiedEntries.filter(e => {
+    if (state.unifiedHiddenSigs.has(e.service + '|' + e.text)) return false;
+    if (svcF !== 'all' && e.service !== svcF) return false;
+    if (lvl !== 'all' && e.level !== lvl) return false;
+    if (q && !e.text.toLowerCase().includes(q) && !e.service.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const cntEl = document.getElementById(prefix + '-log-count');
+  if (cntEl) cntEl.textContent = filtered.length + ' lines';
+
+  const sig = filtered.length + ':' + (filtered[filtered.length - 1] ? filtered[filtered.length - 1].text : '') + ':' + svcF + ':' + lvl + ':' + q;
+  if (!force && state.lastRenderSig['unified_' + prefix] === sig) return;
+  state.lastRenderSig['unified_' + prefix] = sig;
+
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 48;
+  if (filtered.length === 0) {
+    box.innerHTML = '<div style="padding:24px;text-align:center;color:var(--fg-dim)">No matching log lines</div>';
+    return;
+  }
+  box.innerHTML = filtered.map(e => `
+    <div class="log-row" data-svc="${escHtml(e.service)}">
+      <span class="log-dot ${e.level}"></span>
+      <span class="log-tag">${escHtml((SVC_META[e.service] || {}).tag || e.service.toUpperCase())}</span>
+      <span class="log-txt ${e.level}">${formatLogLine(e.text)}</span>
+    </div>
+  `).join('');
+  if (atBottom) box.scrollTop = box.scrollHeight;
+}
+
+function syncAllTermPaneClasses() {
+  const expCount = state.termExpandedOrder.length;
+  const allExpanded = expCount === LOG_SVCS.length;
+  for (const sc of ['ov', 'full']) {
+    const expAllBtn = document.getElementById(`${sc}-expand-all-btn`);
+    if (expAllBtn) expAllBtn.textContent = allExpanded ? 'Collapse All' : 'Expand All';
+    const expCntEl = document.getElementById(`${sc}-exp-count`);
+    if (expCntEl) {
+      expCntEl.textContent = expCount > 0
+        ? `${expCount} expanded · sorted at top`
+        : '0 expanded · click Expand to pin to top';
+    }
+    LOG_SVCS.forEach((svc, defaultIdx) => {
+      const expPos = state.termExpandedOrder.indexOf(svc);
+      const isMax = expPos !== -1;
+      const isP = !!state.termPaused[svc];
+      const card = document.getElementById(`${sc}-card-${svc}`);
+      if (card) {
+        card.classList.toggle('maximized', isMax);
+        // Most recently expanded card jumps to the very top (-1 - expPos), followed by earlier expanded cards, then normal cards
+        card.style.order = isMax ? String(-1 - expPos) : String(20 + defaultIdx);
+      }
+      const maxBtn = document.getElementById(`${sc}-max-btn-${svc}`);
+      if (maxBtn) maxBtn.textContent = isMax ? 'Restore' : 'Expand';
+      const pauseBtn = document.getElementById(`${sc}-pause-btn-${svc}`);
+      if (pauseBtn) pauseBtn.textContent = isP ? 'Resume' : 'Pause';
+    });
+  }
+}
+
+function buildTermGrid(containerId, scope) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = LOG_SVCS.map((svc, idx) => {
+    const expPos = state.termExpandedOrder.indexOf(svc);
+    const isMax = expPos !== -1;
+    const isP = !!state.termPaused[svc];
+    const meta = SVC_META[svc] || { tag: svc.toUpperCase(), sub: svc + '.log' };
+    const orderVal = isMax ? (-1 - expPos) : (20 + idx);
+    const restartBtn = svc !== 'launcher'
+      ? `<button class="btn btn-xs" title="Restart ${escHtml(svc)}" onclick="controlService('${svc}','restart')">↻</button>`
+      : '';
+    return `
+      <div class="term-card ${isMax ? 'maximized' : ''}" data-svc="${svc}" id="${scope}-card-${svc}" style="order:${orderVal}">
+        <div class="term-head">
+          <span class="gflow-pill" data-svc="${svc}">${escHtml(meta.tag)}</span>
+          <span class="term-title gflow-text" data-svc="${svc}">${escHtml(svc)}.log</span>
+          <span class="term-sub">${escHtml(meta.sub)}</span>
+          <span class="term-cnt tabular" id="${scope}-cnt-${svc}">0L</span>
+          <div style="margin-left:auto;display:flex;gap:4px">
+            ${restartBtn}
+            <button class="btn btn-xs" id="${scope}-pause-btn-${svc}" onclick="toggleTermPause('${svc}','${scope}')">${isP ? 'Resume' : 'Pause'}</button>
+            <button class="btn btn-xs" id="${scope}-clear-btn-${svc}" onclick="clearTerm('${svc}','${scope}')">Clear</button>
+            <button class="btn btn-xs" id="${scope}-max-btn-${svc}" onclick="toggleTermMax('${svc}','${scope}')">${isMax ? 'Restore' : 'Expand'}</button>
+          </div>
+        </div>
+        <div class="term-body" id="${scope}-body-${svc}">Loading ${escHtml(svc)} stream...</div>
+      </div>`;
+  }).join('');
+
+  for (const svc of LOG_SVCS) {
+    state.lastRenderSig[`${scope}_${svc}`] = '';
+    if (state.svcLogs[svc]) {
+      renderSingleGridLog(svc, scope, true);
+    }
+  }
+  syncAllTermPaneClasses();
+}
+
+function toggleTermPause(svc, scope) {
+  state.termPaused[svc] = !state.termPaused[svc];
+  syncAllTermPaneClasses();
+  if (!state.termPaused[svc]) {
+    loadSingleGridLog(svc, scope);
+  }
+}
+
+function clearTerm(svc, scope) {
+  const hidden = state.termHiddenLines[svc] || new Set();
+  const lines = state.svcLogs[svc] || [];
+  let isCleared = false;
+  if (hidden.size > 0 && lines.every(l => hidden.has(l))) {
+    hidden.clear();
+    showToast(`Restored ${svc} log history`);
+  } else {
+    for (const l of lines) hidden.add(l);
+    isCleared = true;
+    showToast(`Cleared ${svc} console`);
+  }
+  state.termHiddenLines[svc] = hidden;
+  for (const sc of ['ov', 'full']) {
+    const clrBtn = document.getElementById(`${sc}-clear-btn-${svc}`);
+    if (clrBtn) clrBtn.textContent = isCleared ? 'Restore' : 'Clear';
+    renderSingleGridLog(svc, sc, true);
+  }
+}
+
+function toggleTermMax(svc, scope) {
+  const wasExpanded = state.termExpandedOrder.includes(svc);
+  setPaneExpanded(svc, !wasExpanded);
+  syncAllTermPaneClasses();
+  if (state.svcLogs[svc]) {
+    renderSingleGridLog(svc, scope, true);
+  }
+  if (!wasExpanded) {
+    const grid = document.getElementById(`${scope}-term-grid`);
+    if (grid) grid.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+  }
+  loadSingleGridLog(svc, scope);
+}
+
+function toggleExpandAllPanes() {
+  const allExpanded = state.termExpandedOrder.length === LOG_SVCS.length;
+  if (allExpanded) {
+    state.termExpandedOrder = [];
+  } else {
+    state.termExpandedOrder = [...LOG_SVCS];
+  }
+  syncAllTermPaneClasses();
+  const activeScope = state.view === 'consoles' ? 'full' : 'ov';
+  for (const s of LOG_SVCS) {
+    if (state.svcLogs[s]) renderSingleGridLog(s, activeScope, true);
+  }
+}
+
+function isWarnOrErrLine(l) {
+  return /(error|err=|exception|traceback|failed|fatal|critical|warn|warning|401|403|404|500|502|503)/i.test(l);
+}
+
+function renderSingleGridLog(svc, scope, force = false) {
+  const body = document.getElementById(`${scope}-body-${svc}`);
+  if (!body) return;
+  const hidden = state.termHiddenLines[svc] || new Set();
+  const q = (state.gridSearchQuery || '').trim().toLowerCase();
+  const errOnly = state.gridErrorsOnly;
+
+  const lines = (state.svcLogs[svc] || []).filter(l => {
+    if (hidden.has(l)) return false;
+    if (errOnly && !isWarnOrErrLine(l)) return false;
+    if (q && !l.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const cntBadge = document.getElementById(`${scope}-cnt-${svc}`);
+  if (cntBadge) cntBadge.textContent = lines.length + 'L';
+
+  const sig = lines.length + ':' + (lines[lines.length - 1] || '') + ':' + q + ':' + errOnly;
+  if (!force && state.lastRenderSig[`${scope}_${svc}`] === sig) return;
+  state.lastRenderSig[`${scope}_${svc}`] = sig;
+
+  const atBot = body.scrollHeight - body.scrollTop - body.clientHeight < 45;
+  if (lines.length === 0) {
+    const emptyMsg = (q || errOnly)
+      ? `[No matching lines in ${escHtml(svc)} for active filter]`
+      : `[Console cleared — waiting for new ${escHtml(svc)} output...]`;
+    body.innerHTML = `<div style="color:var(--fg-dim);padding:8px 0">${emptyMsg}</div>`;
+    return;
+  }
+  body.innerHTML = lines.map(l => {
+    const cls = /(error|err=|exception|traceback|failed|fatal|critical|500|502|503)/i.test(l)
+      ? 'term-line log-txt error'
+      : (/(warn|warning|401|403|404)/i.test(l) ? 'term-line log-txt warn' : 'term-line');
+    return `<div class="${cls}">${formatLogLine(l)}</div>`;
+  }).join('');
+  if (atBot && !state.termPaused[svc]) body.scrollTop = body.scrollHeight;
+}
+
+async function loadSingleGridLog(svc, scope) {
+  if (state.termPaused[svc]) return;
+  try {
+    const r = await fetch(`/api/logs/${svc}?lines=160`, { headers: apiHeaders() });
+    if (!r.ok) return;
+    const d = await r.json();
+    state.svcLogs[svc] = d.lines || [];
+    renderSingleGridLog(svc, scope, false);
+  } catch (_) {}
+}
+
+async function loadAllGridLogs(scope) {
+  await Promise.allSettled(LOG_SVCS.map(svc => loadSingleGridLog(svc, scope)));
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeShutdownModal();
+  } else if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
+    e.preventDefault();
+    const targetInput = state.view === 'consoles'
+      ? (state.fullMode === 'grid' ? document.getElementById('full-grid-search') : document.getElementById('full-search'))
+      : (state.ovMode === 'grid' ? document.getElementById('ov-grid-search') : document.getElementById('ov-search'));
+    if (targetInput) targetInput.focus();
+  }
+});
+
+async function fetchProcesses() {
+  try {
+    const r = await fetch('/api/processes/tree', { headers: apiHeaders() });
+    if (!r.ok) return;
+    const d = await r.json();
+    state.processes = d.processes || [];
+    document.getElementById('sb-proc-cnt').textContent = state.processes.length;
+    const tbody = document.getElementById('proc-tbody');
+    tbody.innerHTML = state.processes.map(p => {
+      const portList = (p.ports && p.ports.length) ? p.ports.join(',') : '';
+      return `
+      <tr>
+        <td class="mono tabular">${p.pid}</td>
+        <td style="font-weight:500">${escHtml(p.name)}</td>
+        <td class="mono tabular">${(p.ports && p.ports.length) ? p.ports.map(pt => ':' + pt).join(', ') : '—'}</td>
+        <td class="mono tabular">${p.rss_mb.toFixed(1)} MB</td>
+        <td class="mono tabular">${fmtUptime(p.uptime_sec)}</td>
+        <td class="mono" style="color:var(--fg-muted);max-width:440px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(p.cmdline)}">${escHtml(p.cmdline)}</td>
+        <td><button class="btn btn-danger btn-xs" onclick="killPid(${p.pid}, '${escHtml(p.name)}', '${portList}')">Kill</button></td>
+      </tr>`;
+    }).join('');
+  } catch (_) {}
+}
+
+async function killPid(pid, name, portsStr) {
+  if (portsStr) {
+    const ok = window.confirm(`Terminate ${name} (PID ${pid}) listening on port(s) ${portsStr}?`);
+    if (!ok) return;
+  }
+  try {
+    const r = await fetch(`/api/processes/kill/${pid}`, { method: 'POST', headers: apiHeaders() });
+    const d = await r.json();
+    if (d.ok) {
+      showToast('Killed PID ' + pid);
+      setTimeout(fetchProcesses, 600);
+    } else {
+      showToast('Error: ' + (d.error || 'Failed'));
+    }
+  } catch (e) {
+    showToast('Kill failed: ' + e.message);
+  }
+}
+
+function initPills() {
+  const pills = ['all', ...LOG_SVCS];
+  const html = pills.map(s => {
+    const label = s === 'all' ? 'All Services' : ((SVC_META[s] || {}).tag || s.toUpperCase());
+    return `<button class="pill-btn ${s === 'all' ? 'active' : ''}" data-svc="${s}" onclick="setOvSvcFilter('${s}')">${escHtml(label)}</button>`;
+  }).join('');
+  document.getElementById('ov-svc-pills').innerHTML = html;
+  document.getElementById('full-svc-pills').innerHTML = html;
+  buildTermGrid('ov-term-grid', 'ov');
+  buildTermGrid('full-term-grid', 'full');
+}
+
+async function pollAll(manual = false) {
+  await Promise.all([fetchServices(), fetchHealth()]);
+  if (state.view === 'overview') {
+    if (state.ovMode === 'unified') await fetchUnifiedLogs();
+    else loadAllGridLogs('ov');
+  } else if (state.view === 'consoles') {
+    if (state.fullMode === 'unified') await fetchUnifiedLogs();
+    else loadAllGridLogs('full');
+  } else if (state.view === 'processes') {
+    await fetchProcesses();
+  }
+  if (manual) showToast('Refreshed');
+}
+
+
+// ============================================================================
+// WAF & CAPTCHA BYPASS HUB CONTROLLER
+// ============================================================================
+const WAF_SECRET_FIELDS = [
+  'ZENROWS_API_KEY',
+  'SCRAPFLY_API_KEY',
+  'SCRAPERAPI_API_KEY',
+  'CRAWLBASE_TOKEN',
+  'CRAWLBASE_JS_TOKEN',
+  'BRIGHTDATA_API_KEY'
+];
+
+const wafKeySlotsState = {};
+
+function toggleWafSlotVis(btn) {
+  const row = btn.closest('.waf-inp-row');
+  if (!row) return;
+  const inp = row.querySelector('input.waf-inp');
+  if (!inp) return;
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    btn.textContent = 'Hide';
+  } else {
+    inp.type = 'password';
+    btn.textContent = 'Show';
+  }
+}
+
+function syncWafSlotDomToState(fieldKey) {
+  const container = document.getElementById('waf-slots-' + fieldKey);
+  if (!container || !wafKeySlotsState[fieldKey]) return;
+  const inputs = container.querySelectorAll('input.waf-inp');
+  inputs.forEach((inp, idx) => {
+    if (wafKeySlotsState[fieldKey][idx]) {
+      wafKeySlotsState[fieldKey][idx].value = inp.value;
+    }
+  });
+}
+
+function renderWafKeySlots(fieldKey) {
+  const container = document.getElementById('waf-slots-' + fieldKey);
+  if (!container) return;
+  const slots = wafKeySlotsState[fieldKey] || [];
+  container.innerHTML = slots.map((slot, idx) => {
+    const num = idx + 1;
+    const isSaved = slot.orig_index !== null && slot.orig_index !== undefined && !!slot.masked;
+    const ph = isSaved
+      ? `${slot.masked} (tersimpan)`
+      : `Paste API Key #${num}...`;
+    const valAttr = escHtml(slot.value || '');
+    return `
+      <div class="waf-inp-row">
+        <span class="waf-slot-idx ${isSaved ? 'saved' : ''}" title="${isSaved ? 'Saved key slot #' + num : 'New key slot #' + num}">#${num}</span>
+        <input type="password" class="waf-inp" data-field="${fieldKey}" data-slot="${idx}" value="${valAttr}" placeholder="${escHtml(ph)}" autocomplete="off">
+        <button type="button" class="btn btn-xs" onclick="toggleWafSlotVis(this)">Show</button>
+        <button type="button" class="btn btn-xs waf-del-key-btn" title="Hapus Key #${num}" onclick="removeWafKeySlot('${fieldKey}', ${idx})">&times;</button>
+      </div>`;
+  }).join('');
+}
+
+function addWafKeySlot(fieldKey) {
+  syncWafSlotDomToState(fieldKey);
+  if (!wafKeySlotsState[fieldKey]) {
+    wafKeySlotsState[fieldKey] = [];
+  }
+  wafKeySlotsState[fieldKey].push({ orig_index: null, masked: '', value: '' });
+  renderWafKeySlots(fieldKey);
+  const container = document.getElementById('waf-slots-' + fieldKey);
+  if (container) {
+    const inputs = container.querySelectorAll('input.waf-inp');
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  }
+}
+
+function removeWafKeySlot(fieldKey, slotIdx) {
+  syncWafSlotDomToState(fieldKey);
+  const list = wafKeySlotsState[fieldKey] || [];
+  list.splice(slotIdx, 1);
+  if (list.length === 0) {
+    list.push({ orig_index: null, masked: '', value: '' });
+  }
+  wafKeySlotsState[fieldKey] = list;
+  renderWafKeySlots(fieldKey);
+}
+
+function setBadgeState(el, ok, okText, failText, warnMode = false) {
+  if (!el) return;
+  el.className = 'badge ' + (ok ? 'badge-green' : (warnMode ? 'badge-amber' : 'badge-neutral'));
+  el.innerHTML = `<span class="dot"></span>${escHtml(ok ? okText : failText)}`;
+}
+
+async function loadWafConfig(manual = false) {
+  try {
+    const r = await fetch('/api/waf/config', { headers: apiHeaders() });
+    const d = await r.json();
+    if (!d.ok) return;
+
+    setBadgeState(document.getElementById('waf-st-bridge'), d.bridge_8899, 'ONLINE :8899', 'OFFLINE :8899', true);
+    setBadgeState(document.getElementById('waf-st-cdp'), d.chrome_cdp_9222, 'CONNECTED :9222', 'OFFLINE :9222', true);
+
+    const capEl = document.getElementById('waf-st-capture');
+    if (capEl) {
+      const lf = (d.bridge_health && d.bridge_health.latest_file) ? d.bridge_health.latest_file : 'none';
+      capEl.textContent = 'Latest capture: ' + lf;
+    }
+
+    const fields = d.fields || {};
+    for (const k of WAF_SECRET_FIELDS) {
+      const info = fields[k] || {};
+      const maskedList = Array.isArray(info.keys_masked) ? info.keys_masked : [];
+      if (maskedList.length > 0) {
+        wafKeySlotsState[k] = maskedList.map((m, idx) => ({
+          orig_index: idx,
+          masked: m,
+          value: ''
+        }));
+      } else {
+        wafKeySlotsState[k] = [{ orig_index: null, masked: '', value: '' }];
+      }
+      renderWafKeySlots(k);
+    }
+
+    if (fields.BRIGHTDATA_CUSTOMER_ID && fields.BRIGHTDATA_CUSTOMER_ID.value !== undefined) {
+      document.getElementById('waf-BRIGHTDATA_CUSTOMER_ID').value = fields.BRIGHTDATA_CUSTOMER_ID.value;
+    }
+    if (fields.BRIGHTDATA_DATASET_ID && fields.BRIGHTDATA_DATASET_ID.value) {
+      document.getElementById('waf-BRIGHTDATA_DATASET_ID').value = fields.BRIGHTDATA_DATASET_ID.value;
+    }
+    if (fields.BRIGHTDATA_ZONE && fields.BRIGHTDATA_ZONE.value !== undefined) {
+      document.getElementById('waf-BRIGHTDATA_ZONE').value = fields.BRIGHTDATA_ZONE.value;
+    }
+
+    const ultraChk = document.getElementById('waf-SCRAPERAPI_ULTRA');
+    const ultraVal = fields.SCRAPERAPI_ULTRA && String(fields.SCRAPERAPI_ULTRA.value).toLowerCase() === 'true';
+    if (ultraChk) {
+      ultraChk.checked = ultraVal;
+      const modeLbl = document.getElementById('waf-scraperapi-mode-lbl');
+      if (modeLbl) modeLbl.textContent = ultraVal ? 'Mode: Ultra Premium' : 'Mode: Free Tier (render=true)';
+    }
+
+    const provs = d.providers || {};
+    let configuredCnt = 0;
+    for (const pName of ['zenrows', 'scrapfly', 'scraperapi', 'crawlbase', 'brightdata']) {
+      const pInfo = provs[pName] || {};
+      const isCfg = !!pInfo.configured;
+      const kCnt = pInfo.key_count || 0;
+      if (isCfg) configuredCnt++;
+      const okLbl = kCnt > 1 ? `CONFIGURED (${kCnt} KEYS)` : 'CONFIGURED';
+      setBadgeState(document.getElementById('waf-badge-' + pName), isCfg, okLbl, 'NOT SET', false);
+    }
+    const sbCnt = document.getElementById('sb-waf-cnt');
+    if (sbCnt) sbCnt.textContent = configuredCnt + '/5';
+
+    if (manual) showToast('WAF Hub status & .env synced');
+  } catch (e) {
+    if (manual) showToast('Failed to load WAF config: ' + e.message);
+  }
+}
+
+async function saveWafConfig() {
+  const btn = document.getElementById('waf-btn-save');
+  const msgEl = document.getElementById('waf-save-msg');
+  if (btn) btn.disabled = true;
+  if (msgEl) msgEl.textContent = 'Saving...';
+
+  const payload = {
+    SCRAPERAPI_ULTRA: document.getElementById('waf-SCRAPERAPI_ULTRA').checked ? 'true' : 'false',
+    BRIGHTDATA_CUSTOMER_ID: document.getElementById('waf-BRIGHTDATA_CUSTOMER_ID').value.trim(),
+    BRIGHTDATA_DATASET_ID: document.getElementById('waf-BRIGHTDATA_DATASET_ID').value.trim() || 'gd_m6gjtfmeh43we6cqc',
+    BRIGHTDATA_ZONE: document.getElementById('waf-BRIGHTDATA_ZONE').value.trim()
+  };
+
+  for (const k of WAF_SECRET_FIELDS) {
+    syncWafSlotDomToState(k);
+    const slots = wafKeySlotsState[k] || [];
+    payload[k + '_slots'] = slots.map(s => ({
+      orig_index: (s.orig_index !== undefined) ? s.orig_index : null,
+      value: (s.value || '').trim()
+    }));
+  }
+
+  try {
+    const r = await fetch('/api/waf/config', {
+      method: 'POST',
+      headers: apiHeaders(),
+      body: JSON.stringify(payload)
+    });
+    const d = await r.json();
+    if (d.ok) {
+      if (msgEl) msgEl.textContent = 'Saved at ' + new Date().toLocaleTimeString();
+      showToast('Saved API key pools to config/fixpraja.env');
+      await loadWafConfig(false);
+    } else {
+      if (msgEl) msgEl.textContent = 'Save error';
+      showToast('Error: ' + (d.error || 'Failed to save'));
+    }
+  } catch (e) {
+    if (msgEl) msgEl.textContent = 'Save error';
+    showToast('Save failed: ' + e.message);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function restartWafBridge() {
+  const btn = document.getElementById('waf-btn-restart-bridge');
+  if (btn) btn.disabled = true;
+  showToast('Starting/Restarting Bridge :8899...');
+  try {
+    const r = await fetch('/api/waf/bridge/restart', { method: 'POST', headers: apiHeaders() });
+    const d = await r.json();
+    if (d.ok) {
+      showToast('Bridge :8899 READY');
+    } else {
+      showToast('Bridge error: ' + (d.error || d.output || 'Failed'));
+    }
+    await loadWafConfig(false);
+  } catch (e) {
+    showToast('Bridge restart failed: ' + e.message);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function testSingleProvider(providerName) {
+  const modeEl = document.getElementById('waf-test-mode');
+  const provEl = document.getElementById('waf-test-provider');
+  if (modeEl) modeEl.value = 'single';
+  if (provEl) provEl.value = providerName;
+  runWafTest();
+}
+
+async function runWafTest() {
+  const url = (document.getElementById('waf-test-url').value || '').trim();
+  const mode = document.getElementById('waf-test-mode').value || 'race';
+  const provider = document.getElementById('waf-test-provider').value || 'all';
+  const btn = document.getElementById('waf-exec-btn');
+  const tbody = document.getElementById('waf-bench-tbody');
+  const sumEl = document.getElementById('waf-bench-summary');
+
+  if (!url) {
+    showToast('Masukkan URL target terlebih dahulu');
+    return;
+  }
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Running...';
+  }
+  if (sumEl) sumEl.textContent = `Running [${mode}] on ${provider}...`;
+  if (tbody) {
+    tbody.innerHTML = `<tr><td colspan="6" style="color:#67e8f9;text-align:center;padding:16px" class="mono">Executing ${escHtml(mode)} (${escHtml(provider)}) against ${escHtml(url)} ...</td></tr>`;
+  }
+
+  try {
+    const r = await fetch('/api/waf/test', {
+      method: 'POST',
+      headers: apiHeaders(),
+      body: JSON.stringify({ url, mode, provider })
+    });
+    const d = await r.json();
+    if (d.error && !d.results) {
+      if (sumEl) sumEl.textContent = 'Error';
+      tbody.innerHTML = `<tr><td colspan="6" style="color:var(--red);padding:12px" class="mono">${escHtml(d.error)}</td></tr>`;
+      showToast('WAF Test Error: ' + d.error);
+      return;
+    }
+
+    const results = d.results || [];
+    const totalSec = d.total_elapsed_sec !== undefined ? d.total_elapsed_sec + 's' : '-';
+    const winName = (d.winner && d.winner.provider) ? d.winner.provider : (results.find(x => x.ok)?.provider || 'none');
+    if (sumEl) {
+      sumEl.textContent = `Mode: ${mode} | Winner: ${winName} | Total: ${totalSec}`;
+    }
+
+    if (!results.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="color:var(--fg-dim);text-align:center;padding:14px">No provider results returned.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = results.map(item => {
+      const ok = !!item.ok;
+      const stCode = item.status_code || (ok ? 200 : 'ERR');
+      const stBadge = ok
+        ? `<span class="badge badge-green"><span class="dot"></span>HTTP ${escHtml(stCode)}</span>`
+        : `<span class="badge badge-red"><span class="dot"></span>${escHtml(stCode)}</span>`;
+      const elapsed = item.elapsed_sec !== undefined ? Number(item.elapsed_sec).toFixed(2) + ' dtk' : '-';
+      const bytes = item.html_bytes !== undefined ? Number(item.html_bytes).toLocaleString() + ' B' : '-';
+      const detail = item.detail || item.error || (ok ? 'BYPASSED' : 'FAILED');
+      return `<tr>
+        <td class="mono" style="font-weight:600">${escHtml(item.provider || '-')}</td>
+        <td class="mono">${escHtml(mode)}</td>
+        <td>${stBadge}</td>
+        <td class="mono tabular">${escHtml(elapsed)}</td>
+        <td class="mono tabular">${escHtml(bytes)}</td>
+        <td style="color:${ok ? '#d4d4d8' : 'var(--red)'}">${escHtml(detail)}</td>
+      </tr>`;
+    }).join('');
+
+    showToast(winName !== 'none' ? ('Bypassed via ' + winName) : 'Bypass test completed');
+  } catch (e) {
+    if (sumEl) sumEl.textContent = 'Request failed';
+    tbody.innerHTML = `<tr><td colspan="6" style="color:var(--red);padding:12px" class="mono">${escHtml(e.message)}</td></tr>`;
+    showToast('Request failed: ' + e.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Execute Bypass';
+    }
+  }
+}
+
+async function harvestCdpSession() {
+  const domain = (document.getElementById('waf-sess-domain').value || '').trim();
+  const btn = document.getElementById('waf-harvest-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Harvesting...';
+  }
+  try {
+    const r = await fetch('/api/waf/export-session', {
+      method: 'POST',
+      headers: apiHeaders(),
+      body: JSON.stringify({ domain })
+    });
+    const d = await r.json();
+    if (!d.ok) {
+      showToast('Session harvest failed: ' + (d.error || 'Unknown error'));
+      return;
+    }
+    const cnt = d.cookies_count || 0;
+    const cntBadge = document.getElementById('waf-sess-cnt');
+    if (cntBadge) {
+      cntBadge.className = 'badge ' + (cnt > 0 ? 'badge-green tabular' : 'badge-amber tabular');
+      cntBadge.textContent = cnt + ' cookies';
+    }
+    const uaEl = document.getElementById('waf-sess-ua');
+    if (uaEl) uaEl.textContent = 'UA: ' + (d.user_agent || '-');
+
+    const cli = d.cli_headers || {};
+    document.getElementById('waf-cli-ffuf').textContent = cli.ffuf || '';
+    document.getElementById('waf-cli-nuclei').textContent = cli.nuclei || '';
+    showToast(`Harvested ${cnt} cookies from Chrome CDP :9222`);
+  } catch (e) {
+    showToast('Harvest error: ' + e.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Harvest Session from Chrome CDP';
+    }
+  }
+}
+
+function copyWafCode(elId) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const txt = el.textContent || '';
+  navigator.clipboard.writeText(txt).then(() => showToast('Copied CLI headers to clipboard'));
+}
+
+initPills();
+pollAll();
+fetchProcesses();
+loadWafConfig(false);
+setInterval(() => pollAll(false), 3500);
+</script>
+</body>
+</html>

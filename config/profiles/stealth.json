@@ -1,0 +1,5 @@
+{
+  "name": "stealth",
+  "description": "Core HexStrike + WAF/Captcha Hub + Fast-CDP + Chrome CDP (~1.2-1.8 GB RAM)",
+  "services": ["server", "mcp", "oauth", "waf_bridge", "waf_mcp", "chrome_cdp", "fast_cdp", "tunnel"]
+}

@@ -1,0 +1,5 @@
+{
+  "name": "burp",
+  "description": "Core HexStrike + Burp Suite Pro + Burp Async MCP (~1.5-2 GB RAM)",
+  "services": ["server", "mcp", "oauth", "burp", "burp_mcp", "tunnel"]
+}

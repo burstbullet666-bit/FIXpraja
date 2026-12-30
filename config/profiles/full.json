@@ -1,0 +1,5 @@
+{
+  "name": "full",
+  "description": "Full All-Linux Stack: Core + Burp Pro + WAF/Captcha + Fast-CDP + Tunnel (~3-4 GB RAM)",
+  "services": ["server", "mcp", "oauth", "burp", "burp_mcp", "waf_bridge", "waf_mcp", "chrome_cdp", "fast_cdp", "tunnel"]
+}

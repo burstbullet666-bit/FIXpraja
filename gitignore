@@ -1,0 +1,46 @@
+# Secrets & local configuration
+.env
+*.env
+config/fixpraja.env
+api_key.txt
+data/api_key.txt
+*.pem
+*.key
+
+# Runtime data, binaries, logs & artifacts
+data/
+logs/
+runtime/
+*.log
+*.log.*
+*.pid
+*.bak
+*.bak_*
+*.tmp
+
+# Heavy binaries & archives (downloaded automatically by installer)
+*.jar
+*.tar.gz
+*.tgz
+*.zip
+*.deb
+*.AppImage
+
+# Python & Node environments
+.venv/
+.venv-core/
+.venv-waf/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+node_modules/
+modules/fast_cdp/mcp_server/dist/
+modules/fast_cdp/mcp_server/.chrome-profile/
+
+# IDE & OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
