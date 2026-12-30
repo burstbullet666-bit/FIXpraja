@@ -75,8 +75,20 @@ def ensure_keygen_bridge_compiled(paths: FixprajaPaths, loader_jar: Path) -> Pat
     classes_dir.mkdir(parents=True, exist_ok=True)
     class_file = classes_dir / "KeygenBridge.class"
 
+    class_major = 0
+    if class_file.is_file():
+        try:
+            hdr = class_file.read_bytes()[:8]
+            if len(hdr) >= 8 and hdr[:4] == b"\xca\xfe\xba\xbe":
+                class_major = int.from_bytes(hdr[6:8], "big")
+        except OSError:
+            class_major = 0
+
+    # Java 21 bytecode major version is 65; rebuild if compiled by a newer JDK (e.g. JDK 25 = 69)
     needs_build = (
         not class_file.is_file()
+        or class_major == 0
+        or class_major > 65
         or src_java.stat().st_mtime > class_file.stat().st_mtime
         or loader_jar.stat().st_mtime > class_file.stat().st_mtime
     )
