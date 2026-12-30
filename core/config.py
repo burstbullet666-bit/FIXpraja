@@ -18,7 +18,11 @@ def parse_env_file(path: Path) -> Dict[str, str]:
     values: Dict[str, str] = {}
     if not path.is_file():
         return values
-    for raw in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+    try:
+        raw_text = path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return values
+    for raw in raw_text.splitlines():
         line = raw.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue

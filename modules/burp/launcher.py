@@ -92,9 +92,6 @@ def build_burp_command(
         raise FileNotFoundError(f"loader.jar not found at {l_jar}")
 
     use_headless = config.get_bool("BURP_HEADLESS", True) if headless is None else headless
-    user_cfg = ensure_user_config(paths, config)
-    proj_cfg = ensure_project_config(paths, config)
-    proj_file = paths.burp_dir / "fixpraja.burp"
     java = find_java_bin("java") or "java"
     user_home = str(Path.home().expanduser().resolve())
 
@@ -107,12 +104,18 @@ def build_burp_command(
         "-noverify",
         "-jar",
         str(b_jar),
-        f"--project-file={proj_file}",
-        f"--user-config-file={user_cfg}",
-        f"--config-file={proj_cfg}",
-        "--unpause-spider-and-scanner",
-        "--disable-auto-update",
     ])
+    if use_headless:
+        user_cfg = ensure_user_config(paths, config)
+        proj_cfg = ensure_project_config(paths, config)
+        proj_file = paths.burp_dir / "fixpraja.burp"
+        cmd.extend([
+            f"--project-file={proj_file}",
+            f"--user-config-file={user_cfg}",
+            f"--config-file={proj_cfg}",
+            "--unpause-spider-and-scanner",
+        ])
+    cmd.append("--disable-auto-update")
     if extra_args:
         cmd.extend(extra_args)
     return cmd
