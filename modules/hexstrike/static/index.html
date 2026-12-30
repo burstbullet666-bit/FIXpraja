@@ -1363,8 +1363,8 @@
 const API_KEY = (document.querySelector('meta[name="hex-api-key"]') || {}).content || '';
 const ORIGIN = window.location.origin;
 
-const SVC_ORDER = ['server', 'mcp', 'oauth', 'fastcdp', 'wsl', 'ngrok', 'cloudflare', 'burp'];
-const LOG_SVCS  = ['server', 'mcp', 'oauth', 'fastcdp', 'wsl', 'ngrok', 'cloudflare', 'launcher'];
+const SVC_ORDER = ['server', 'mcp', 'oauth', 'fastcdp', 'burp', 'waf_bridge', 'ngrok', 'cloudflare'];
+const LOG_SVCS  = ['server', 'mcp', 'oauth', 'fastcdp', 'burp', 'waf_bridge', 'ngrok', 'launcher'];
 
 const SVC_META = {
   server:     { tag: 'FLASK',      sub: 'Core API :8888' },
@@ -1374,7 +1374,8 @@ const SVC_META = {
   wsl:        { tag: 'WSL-KALI',   sub: 'Kali Bridge :9889' },
   ngrok:      { tag: 'NGROK',      sub: 'Tunnel + HTTP 200/202' },
   cloudflare: { tag: 'CLOUDFLARE', sub: 'Edge Tunnel' },
-  burp:       { tag: 'BURP-PRO',   sub: 'Ext Proxy :2027' },
+  burp:       { tag: 'BURP-PRO',   sub: 'REST :2027 / Proxy :8080' },
+  waf_bridge: { tag: 'WAF-HUB',    sub: 'Captcha Bridge :8899' },
   launcher:   { tag: 'LAUNCHER',   sub: 'Supervisor' }
 };
 
@@ -1712,11 +1713,13 @@ function renderServiceCards() {
   grid.innerHTML = html;
   document.getElementById('sb-online-cnt').textContent = `${onlineCount}/${SVC_ORDER.length}`;
 
+  const pubUrl = (state.services.public_mcp || {}).endpoint || (state.services.ngrok || {}).endpoint || (state.services.cloudflare || {}).endpoint || '';
+  const pubSvc = (state.services.ngrok || {}).running ? 'ngrok' : 'cloudflare';
   const epItems = [
-    { svc: 'server',     lbl: 'Control Panel',     url: ORIGIN + '/' },
-    { svc: 'mcp',        lbl: 'WIN MCP Local',     url: (state.services.mcp || {}).endpoint || '' },
-    { svc: 'wsl',        lbl: 'WSL2 Kali MCP',     url: (state.services.wsl || {}).endpoint || '' },
-    { svc: 'cloudflare', lbl: 'Cloudflare Public', url: (state.services.cloudflare || {}).endpoint || '' },
+    { svc: 'server',   lbl: 'Web Control Panel',   url: ORIGIN + '/' },
+    { svc: pubSvc,     lbl: 'Public MCP (Tunnel)', url: pubUrl || '(tunnel offline)' },
+    { svc: 'oauth',    lbl: 'Local MCP (OAuth)',   url: (state.services.oauth || {}).endpoint || '' },
+    { svc: 'burp',     lbl: 'Burp Pro MCP',        url: (state.services.burp_mcp || {}).endpoint || '' },
   ];
   document.getElementById('ep-strip').innerHTML = epItems.map(it => `
     <div class="ep-pill" data-svc="${it.svc}">

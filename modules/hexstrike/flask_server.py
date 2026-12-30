@@ -9265,8 +9265,62 @@ def hexstrike_dashboard():
 @app.route("/api/services/status", methods=["GET"])
 def hexstrike_services_status():
     svcs = _FP_CTL.status_all()
+    for _k, _v in svcs.items():
+        _v["memory_mb"] = _v.get("rss_mb", 0.0)
+        _v["managed"] = True
+
     tunnel_provider = _FP_CFG.get("TUNNEL_PROVIDER", "none").lower()
-    tunnel_running = svcs.get("tunnel", {}).get("running", False)
+    tunnel_info = svcs.get("tunnel", {})
+    tunnel_running = bool(tunnel_info.get("running", False))
+    tunnel_meta = {"public_url": None, "mcp_url": None, "provider": tunnel_provider}
+    try:
+        from modules.hex_barrier.tunnels import get_tunnel_status as _fp_tunnel_status
+        tunnel_meta = _fp_tunnel_status(paths=_FP_PATHS, config=_FP_CFG)
+    except Exception:
+        pass
+
+    live_mcp_url = tunnel_meta.get("mcp_url") or ""
+    if "tunnel" in svcs and live_mcp_url:
+        svcs["tunnel"]["endpoint"] = live_mcp_url
+
+    if "fast_cdp" in svcs:
+        svcs["fastcdp"] = dict(svcs["fast_cdp"], key="fastcdp")
+
+    is_ngrok = tunnel_provider == "ngrok"
+    is_cf = tunnel_provider.startswith("cloudflare")
+    svcs["ngrok"] = {
+        "key": "ngrok",
+        "name": "Ngrok Public Tunnel",
+        "port": tunnel_info.get("port", 4040) if is_ngrok else 0,
+        "running": tunnel_running and is_ngrok,
+        "managed": True,
+        "pid": tunnel_info.get("pid") if is_ngrok else None,
+        "rss_mb": tunnel_info.get("rss_mb", 0.0) if is_ngrok else 0.0,
+        "memory_mb": tunnel_info.get("rss_mb", 0.0) if is_ngrok else 0.0,
+        "uptime_sec": tunnel_info.get("uptime_sec", 0.0) if is_ngrok else 0.0,
+        "endpoint": live_mcp_url if is_ngrok else "",
+    }
+    svcs["cloudflare"] = {
+        "key": "cloudflare",
+        "name": "Cloudflare Edge Tunnel",
+        "port": 0,
+        "running": tunnel_running and is_cf,
+        "managed": True,
+        "pid": tunnel_info.get("pid") if is_cf else None,
+        "rss_mb": tunnel_info.get("rss_mb", 0.0) if is_cf else 0.0,
+        "memory_mb": tunnel_info.get("rss_mb", 0.0) if is_cf else 0.0,
+        "uptime_sec": tunnel_info.get("uptime_sec", 0.0) if is_cf else 0.0,
+        "endpoint": live_mcp_url if is_cf else "",
+    }
+    svcs["public_mcp"] = {
+        "key": "public_mcp",
+        "name": f"Public MCP ({tunnel_provider})",
+        "port": 0,
+        "running": bool(live_mcp_url),
+        "managed": False,
+        "endpoint": live_mcp_url,
+    }
+
     return jsonify({
         "flask": True,
         "mcp_win": svcs.get("mcp", {}).get("running", False),
@@ -9277,8 +9331,9 @@ def hexstrike_services_status():
         "burp_mcp": svcs.get("burp_mcp", {}).get("running", False),
         "waf_bridge": svcs.get("waf_bridge", {}).get("running", False),
         "waf_mcp": svcs.get("waf_mcp", {}).get("running", False),
-        "ngrok": tunnel_running and tunnel_provider == "ngrok",
-        "cloudflare": tunnel_running and tunnel_provider.startswith("cloudflare"),
+        "ngrok": tunnel_running and is_ngrok,
+        "cloudflare": tunnel_running and is_cf,
+        "tunnel": tunnel_meta,
         "services": svcs,
     })
 

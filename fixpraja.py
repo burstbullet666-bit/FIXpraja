@@ -25,6 +25,61 @@ from core.proc_ctl import SERVICE_SPECS, ProcessController
 from modules.license.gatekeeper import verify_license
 
 
+def _collect_access_links() -> dict:
+    paths = get_paths()
+    cfg = get_config(paths)
+    host = cfg.bind_host
+    web_port = cfg.get_int("HEXSTRIKE_PORT", 8888)
+    oauth_port = cfg.get_int("OAUTH_PROXY_PORT", 8890)
+    burp_port = cfg.get_int("BURP_REST_API_PORT", 2027)
+    burp_mcp_port = cfg.get_int("BURP_MCP_PORT", 8897)
+    waf_mcp_port = cfg.get_int("WAF_MCP_PORT", 8898)
+    fast_cdp_port = cfg.get_int("FAST_CDP_PORT", 3100)
+
+    tunnel = {"provider": cfg.get("TUNNEL_PROVIDER", "none"), "public_url": None, "mcp_url": None}
+    try:
+        from modules.hex_barrier.tunnels import get_tunnel_status
+        tunnel = get_tunnel_status(paths=paths, config=cfg)
+    except Exception:
+        pass
+
+    return {
+        "web_panel": f"http://{host}:{web_port}/",
+        "local_mcp": f"http://{host}:{oauth_port}/mcp",
+        "public_mcp": tunnel.get("mcp_url"),
+        "public_url": tunnel.get("public_url"),
+        "tunnel_provider": tunnel.get("provider", "none"),
+        "burp_rest": f"http://{host}:{burp_port}/v0.1/",
+        "burp_mcp": f"http://{host}:{burp_mcp_port}/mcp",
+        "waf_mcp": f"http://{host}:{waf_mcp_port}/mcp",
+        "fast_cdp_mcp": f"http://{host}:{fast_cdp_port}/mcp",
+    }
+
+
+def _print_access_links() -> None:
+    links = _collect_access_links()
+    pub_mcp = links["public_mcp"] or f"(offline / provider={links["tunnel_provider"]})"
+    print("========================================================================")
+    print("   FIXpraja ACCESS LINKS & MCP URLS")
+    print("========================================================================")
+    print(f"  Web Control Panel : {links["web_panel"]}")
+    print(f"  Public MCP URL    : {pub_mcp}")
+    print(f"  Local MCP (OAuth) : {links["local_mcp"]}")
+    print(f"  Burp Pro MCP      : {links["burp_mcp"]}  (REST: {links["burp_rest"]})")
+    print(f"  Fast-CDP MCP      : {links["fast_cdp_mcp"]}")
+    print(f"  WAF & Captcha MCP : {links["waf_mcp"]}")
+    print("========================================================================")
+
+
+def cmd_urls(args: argparse.Namespace) -> int:
+    links = _collect_access_links()
+    if args.json:
+        print(json.dumps(links, indent=2))
+    else:
+        _print_access_links()
+    return 0
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     report = run_doctor()
     if args.json:
@@ -51,7 +106,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         ram_s = f"{info['rss_mb']} MB" if info["rss_mb"] else "-"
         ep_s = "" if info["entrypoint_ready"] else " [TODO]"
         print(f"  [{state}] {key:<11} {port_s:<6} PID={pid_s:<7} RAM={ram_s:<9} {info['name']}{ep_s}")
-    print("========================================================================")
+    _print_access_links()
     return 0
 
 
@@ -62,6 +117,8 @@ def cmd_start(args: argparse.Namespace) -> int:
     else:
         res = ctl.start_profile(args.profile)
     print(json.dumps(res, indent=2))
+    if not args.service:
+        _print_access_links()
     if args.service:
         return 0 if res.get("ok") else 1
     results = res.get("results", {})
@@ -87,6 +144,8 @@ def cmd_restart(args: argparse.Namespace) -> int:
         ctl.stop_all()
         res = ctl.start_profile(args.profile)
     print(json.dumps(res, indent=2))
+    if not args.service:
+        _print_access_links()
     return 0
 
 
@@ -268,6 +327,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_cfg = sub.add_parser("config", help="Show resolved paths and masked configuration")
     p_cfg.add_argument("--json", action="store_true", help="Output JSON")
     p_cfg.set_defaults(func=cmd_config)
+
+    p_urls = sub.add_parser("urls", help="Show Web Control Panel URL, Public Tunnel MCP URL, and Local MCP URLs")
+    p_urls.add_argument("--json", action="store_true", help="Output JSON")
+    p_urls.set_defaults(func=cmd_urls)
 
     p_upd = sub.add_parser("update", help="Pull latest updates from GitHub, refresh CLI wrappers & Burp configs")
     p_upd.add_argument("--branch", default="main", help="Git branch to pull (default: main)")
