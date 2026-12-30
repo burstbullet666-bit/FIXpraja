@@ -25,3 +25,52 @@ p = get_paths(); c = get_config(p)
 print('[OK] Wrote:', ensure_user_config(p, c))
 print('[OK] Wrote:', ensure_project_config(p, c))
 "
+
+# Install global /usr/local/bin/burpsuitepro wrapper & Desktop shortcut
+if [ -f "$HOME/.local/bin/burpsuitepro" ] && ([ -w /usr/local/bin ] || command -v sudo >/dev/null 2>&1); then
+  run_sudo install -m 755 "$HOME/.local/bin/burpsuitepro" /usr/local/bin/burpsuitepro || true
+fi
+
+DESK_USER="${SUDO_USER:-$USER}"
+if [ "$DESK_USER" = "root" ]; then
+  # If invoked via `sudo su`, infer the real desktop owner from /home/*
+  for cand in /home/*; do
+    if [ -d "$cand/Desktop" ]; then
+      DESK_USER="$(basename "$cand")"
+      break
+    fi
+  done
+fi
+DESK_HOME="$(eval echo "~$DESK_USER")"
+DESK_DIR="$DESK_HOME/Desktop"
+
+if [ -d "$DESK_DIR" ]; then
+  # Sync activated prefs.xml to desktop user if installer ran as root
+  if [ "$HOME" != "$DESK_HOME" ] && [ -f "$HOME/.java/.userPrefs/burp/prefs.xml" ]; then
+    mkdir -p "$DESK_HOME/.java/.userPrefs/burp"
+    cp -f "$HOME/.java/.userPrefs/burp/prefs.xml" "$DESK_HOME/.java/.userPrefs/burp/prefs.xml"
+    run_sudo chown -R "$DESK_USER:$DESK_USER" "$DESK_HOME/.java" 2>/dev/null || true
+    chmod -R a+rX "$FIXPRAJA_HOME/data/burp" "$FIXPRAJA_HOME/.venv-core" 2>/dev/null || true
+    chmod a+w "$FIXPRAJA_HOME/data/burp" "$FIXPRAJA_HOME/data/burp/user_config.json" "$FIXPRAJA_HOME/data/burp/project_config.json" 2>/dev/null || true
+  fi
+
+  cat << DESKEOF > "$DESK_DIR/BurpSuitePro.desktop"
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Burp Suite Pro (FIXpraja)
+Comment=Launch activated Burp Suite Professional GUI
+Exec=/usr/local/bin/burpsuitepro --gui
+Icon=kali-burpsuite
+Terminal=false
+Categories=Security;Development;
+StartupNotify=true
+StartupWMClass=burp-StartBurp
+DESKEOF
+  chmod 755 "$DESK_DIR/BurpSuitePro.desktop"
+  run_sudo chown "$DESK_USER:$DESK_USER" "$DESK_DIR/BurpSuitePro.desktop" 2>/dev/null || true
+  if command -v gio >/dev/null 2>&1; then
+    su - "$DESK_USER" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/\$(id -u)/bus gio set \"\$HOME/Desktop/BurpSuitePro.desktop\" metadata::trusted true" 2>/dev/null || true
+  fi
+  log_ok "Desktop shortcut created: $DESK_DIR/BurpSuitePro.desktop"
+fi

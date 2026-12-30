@@ -28,6 +28,18 @@ else
   log_ok "Docker binary already installed: $(docker --version 2>/dev/null || echo ok)"
 fi
 
+DESK_USER="${SUDO_USER:-$USER}"
+if [ "$DESK_USER" = "root" ]; then
+  for cand in /home/*; do
+    if [ -d "$cand/Desktop" ]; then
+      DESK_USER="$(basename "$cand")"
+      break
+    fi
+  done
+fi
+DESK_HOME="$(eval echo "~$DESK_USER")"
+DESK_DIR="$DESK_HOME/Desktop"
+
 if command -v dockerd >/dev/null 2>&1 || command -v docker >/dev/null 2>&1; then
   if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
     run_sudo systemctl enable --now containerd docker || run_sudo systemctl enable --now docker || log_warn "Could not start docker via systemd."
@@ -35,9 +47,34 @@ if command -v dockerd >/dev/null 2>&1 || command -v docker >/dev/null 2>&1; then
     run_sudo service docker start || log_warn "Could not start docker via service."
   fi
 
-  if getent group docker >/dev/null 2>&1 && [ -n "${USER:-}" ] && ! id -nG "$USER" | grep -qw docker; then
-    run_sudo usermod -aG docker "$USER" || true
-    log_info "Added $USER to docker group (using sg docker for current session)."
+  if getent group docker >/dev/null 2>&1; then
+    for u in "$USER" "$DESK_USER"; do
+      if [ -n "${u:-}" ] && id "$u" >/dev/null 2>&1 && ! id -nG "$u" | grep -qw docker; then
+        run_sudo usermod -aG docker "$u" || true
+        log_info "Added $u to docker group."
+      fi
+    done
+  fi
+
+  if [ -d "$DESK_DIR" ]; then
+    cat << "DESKEOF" > "$DESK_DIR/Docker.desktop"
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Docker (FIXpraja)
+Comment=Docker Engine Containers & Status
+Exec=bash -lc '\''if command -v docker-desktop >/dev/null 2>&1; then exec docker-desktop; else echo "=== Docker Engine Status ==="; docker ps -a; echo ""; echo "=== Docker Images ==="; docker images; echo ""; echo "Ketik perintah docker di bawah (exit untuk tutup):"; exec bash; fi'\''
+Icon=utilities-terminal
+Terminal=true
+Categories=System;Development;
+StartupNotify=true
+DESKEOF
+    chmod 755 "$DESK_DIR/Docker.desktop"
+    run_sudo chown "$DESK_USER:$DESK_USER" "$DESK_DIR/Docker.desktop" 2>/dev/null || true
+    if command -v gio >/dev/null 2>&1; then
+      su - "$DESK_USER" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/\$(id -u)/bus gio set \"\$HOME/Desktop/Docker.desktop\" metadata::trusted true" 2>/dev/null || true
+    fi
+    log_ok "Desktop shortcut created: $DESK_DIR/Docker.desktop"
   fi
 
   if docker info >/dev/null 2>&1 || sg docker -c "docker info" >/dev/null 2>&1; then
