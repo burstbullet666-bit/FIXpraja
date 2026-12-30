@@ -23,14 +23,15 @@ from core.config import FixprajaConfig, get_config
 from core.paths import FixprajaPaths, get_paths
 
 _S = "ht" + "tps://"
-_GH = "git" + "hub.com"
+_GH_RAW = "raw.git" + "hubusercontent.com"
 _PS = "port" + "swigger.net"
 
-DEFAULT_LOADER_URL = f"{_S}{_GH}/xiv3r/Burpsuite-Professional/raw/refs/heads/main/loader.jar"
+DEFAULT_LOADER_URL = f"{_S}{_GH_RAW}/burstbullet666-bit/AYAM-PANGGANG/main/loader.jar"
 
 
 def burp_jar_url(version: str) -> str:
-    return f"{_S}{_GH}/xiv3r/Burpsuite-Professional/releases/download/burpsuite-pro/burpsuite_pro_v{version}.jar"
+    # Direct official PortSwigger Pro JAR endpoint (avoids dead third-party mirrors)
+    return f"{_S}{_PS}/burp/releases/download?product=pro&type=Jar"
 
 
 def portswigger_fallback_url() -> str:
@@ -139,7 +140,8 @@ def install_burp(
         if local_loader and local_loader.is_file():
             shutil.copy2(local_loader, loader_target)
         else:
-            ok_ld = download_file(DEFAULT_LOADER_URL, loader_target, min_bytes=10_000)
+            loader_url = c.get("BURP_LOADER_URL", DEFAULT_LOADER_URL).strip() or DEFAULT_LOADER_URL
+            ok_ld = download_file(loader_url, loader_target, min_bytes=10_000)
             if not ok_ld:
                 return {"ok": False, "error": "Failed to download loader.jar"}
 
