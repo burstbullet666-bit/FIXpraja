@@ -45,13 +45,17 @@ DESK_HOME="$(eval echo "~$DESK_USER")"
 DESK_DIR="$DESK_HOME/Desktop"
 
 if [ -d "$DESK_DIR" ]; then
-  # Sync activated prefs.xml to desktop user if installer ran as root
-  if [ "$HOME" != "$DESK_HOME" ] && [ -f "$HOME/.java/.userPrefs/burp/prefs.xml" ]; then
-    mkdir -p "$DESK_HOME/.java/.userPrefs/burp"
-    cp -f "$HOME/.java/.userPrefs/burp/prefs.xml" "$DESK_HOME/.java/.userPrefs/burp/prefs.xml"
-    run_sudo chown -R "$DESK_USER:$DESK_USER" "$DESK_HOME/.java" 2>/dev/null || true
+  # Activate Burp independently for the desktop user if installer ran as root
+  # (Burp binds license prefs keys to user.name, so copying root's prefs.xml fails with 'License not recognised')
+  if [ "$HOME" != "$DESK_HOME" ]; then
     chmod -R a+rX "$FIXPRAJA_HOME/data/burp" "$FIXPRAJA_HOME/.venv-core" 2>/dev/null || true
     chmod a+w "$FIXPRAJA_HOME/data/burp" "$FIXPRAJA_HOME/data/burp/user_config.json" "$FIXPRAJA_HOME/data/burp/project_config.json" 2>/dev/null || true
+    log_info "Activating Burp Suite Pro license for desktop user ($DESK_USER)..."
+    if su - "$DESK_USER" -c "env -u DISPLAY -u WAYLAND_DISPLAY "$PY" "$FIXPRAJA_HOME/modules/burp/activator.py" --force --timeout 120"; then
+      log_ok "Desktop user ($DESK_USER) Burp Suite Pro license activated cleanly."
+    else
+      log_warn "Desktop user ($DESK_USER) Burp activation failed; retry via: su - $DESK_USER -c 'env -u DISPLAY $PY $FIXPRAJA_HOME/modules/burp/activator.py --force'"
+    fi
   fi
 
   cat << DESKEOF > "$DESK_DIR/BurpSuitePro.desktop"
