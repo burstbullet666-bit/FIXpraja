@@ -28,12 +28,15 @@ from modules.license.gatekeeper import verify_license
 def _collect_access_links() -> dict:
     paths = get_paths()
     cfg = get_config(paths)
+    ctl = ProcessController(paths=paths, config=cfg)
+    engine = "go" if ctl.use_go_engine() else "python"
     host = cfg.bind_host
-    web_port = cfg.get_int("HEXSTRIKE_PORT", 8888)
+    web_port = cfg.get_int("HEXSTRIKE_SERVER_PORT", cfg.get_int("HEXSTRIKE_PORT", 8888))
     oauth_port = cfg.get_int("OAUTH_PROXY_PORT", 8890)
     burp_port = cfg.get_int("BURP_REST_API_PORT", 2027)
     burp_mcp_port = cfg.get_int("BURP_MCP_PORT", 8897)
     waf_mcp_port = cfg.get_int("WAF_MCP_PORT", 8898)
+    worker_port = cfg.get_int("PY_WORKER_PORT", cfg.get_int("WAF_BRIDGE_PORT", 8899))
     fast_cdp_port = cfg.get_int("FAST_CDP_PORT", 3100)
 
     tunnel = {"provider": cfg.get("TUNNEL_PROVIDER", "none"), "public_url": None, "mcp_url": None}
@@ -44,6 +47,7 @@ def _collect_access_links() -> dict:
         pass
 
     return {
+        "engine": engine,
         "web_panel": f"http://{host}:{web_port}/",
         "local_mcp": f"http://{host}:{oauth_port}/mcp",
         "public_mcp": tunnel.get("mcp_url"),
@@ -52,22 +56,29 @@ def _collect_access_links() -> dict:
         "burp_rest": f"http://{host}:{burp_port}/v0.1/",
         "burp_mcp": f"http://{host}:{burp_mcp_port}/mcp",
         "waf_mcp": f"http://{host}:{waf_mcp_port}/mcp",
+        "py_worker": f"http://{host}:{worker_port}/health",
         "fast_cdp_mcp": f"http://{host}:{fast_cdp_port}/mcp",
     }
 
 
 def _print_access_links() -> None:
     links = _collect_access_links()
-    pub_mcp = links["public_mcp"] or f"(offline / provider={links["tunnel_provider"]})"
+    pub_mcp = links["public_mcp"] or f"(offline / provider={links['tunnel_provider']})"
+    eng = links.get("engine", "python")
     print("========================================================================")
-    print("   FIXpraja ACCESS LINKS & MCP URLS")
+    print(f"   FIXpraja ACCESS LINKS & MCP URLS  [engine={eng}]")
     print("========================================================================")
-    print(f"  Web Control Panel : {links["web_panel"]}")
+    print(f"  Web Control Panel : {links['web_panel']}")
     print(f"  Public MCP URL    : {pub_mcp}")
-    print(f"  Local MCP (OAuth) : {links["local_mcp"]}")
-    print(f"  Burp Pro MCP      : {links["burp_mcp"]}  (REST: {links["burp_rest"]})")
-    print(f"  Fast-CDP MCP      : {links["fast_cdp_mcp"]}")
-    print(f"  WAF & Captcha MCP : {links["waf_mcp"]}")
+    print(f"  Local MCP (OAuth) : {links['local_mcp']}")
+    if eng == "go":
+        print(f"  Python Worker     : {links['py_worker']}  (py_exec + WAF Hub)")
+        print(f"  Burp Pro REST     : {links['burp_rest']}  (7 Burp tools built into Unified MCP)")
+        print(f"  Fast-CDP MCP      : {links['fast_cdp_mcp']}")
+    else:
+        print(f"  Burp Pro MCP      : {links['burp_mcp']}  (REST: {links['burp_rest']})")
+        print(f"  Fast-CDP MCP      : {links['fast_cdp_mcp']}")
+        print(f"  WAF & Captcha MCP : {links['waf_mcp']}")
     print("========================================================================")
 
 
@@ -103,7 +114,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         state = "ON " if info["running"] else "OFF"
         port_s = f":{info['port']}" if info["port"] > 0 else "  -  "
         pid_s = str(info["pid"]) if info["pid"] else "-"
-        ram_s = f"{info['rss_mb']} MB" if info["rss_mb"] else "-"
+        ram_s = "shared" if info.get("hosted_in_go") else (f"{info['rss_mb']} MB" if info["rss_mb"] else "-")
         ep_s = "" if info["entrypoint_ready"] else " [TODO]"
         print(f"  [{state}] {key:<11} {port_s:<6} PID={pid_s:<7} RAM={ram_s:<9} {info['name']}{ep_s}")
     _print_access_links()
@@ -259,6 +270,30 @@ def cmd_update(args: argparse.Namespace) -> int:
     except Exception as exc:
         print(f"[WARN] Burp refresh skipped: {exc}")
 
+    # Rebuild FIXpraja Go Core static binary (bin/fixpraja-core) if Go toolchain & core_go exist
+    go_dir = root / "core_go"
+    go_bin = paths.bin_path("go", prefer_native=True)
+    if go_bin and (go_dir / "go.mod").is_file():
+        print("[*] Rebuilding FIXpraja Go Core static binary (bin/fixpraja-core)...")
+        static_src = root / "modules" / "hexstrike" / "static" / "index.html"
+        static_dst = go_dir / "internal" / "web" / "static" / "index.html"
+        if static_src.is_file():
+            static_dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(static_src, static_dst)
+        (root / "bin").mkdir(parents=True, exist_ok=True)
+        build_env = os.environ.copy()
+        build_env["CGO_ENABLED"] = "0"
+        res_go = subprocess.run(
+            [str(go_bin), "build", "-trimpath", "-ldflags=-s -w", "-o", str(root / "bin" / "fixpraja-core"), "./cmd/fixpraja-core"],
+            cwd=str(go_dir),
+            env=build_env,
+            check=False,
+        )
+        if res_go.returncode == 0:
+            print(f"[OK] Built static Go binary: {root / 'bin' / 'fixpraja-core'}")
+        else:
+            print("[WARN] Go Core rebuild failed (keeping previous binary or Python fallback).")
+
     # Rebuild Fast-CDP TypeScript server if source changed and node_modules exist
     cdp_dir = root / "modules" / "fast_cdp" / "mcp_server"
     npm_bin = paths.bin_path("npm", prefer_native=True)
@@ -276,9 +311,13 @@ def cmd_update(args: argparse.Namespace) -> int:
         print(f"[WARN] Postgres check skipped: {exc}")
 
     if args.sync_deps:
-        pip_bin = paths.root / ".venv-core" / "bin" / "pip"
-        if pip_bin.is_file():
-            subprocess.run([str(pip_bin), "install", "-q", "-r", str(paths.root / "requirements" / "core.txt")], check=False)
+        pip_core = paths.root / ".venv-core" / "bin" / "pip"
+        if pip_core.is_file():
+            subprocess.run([str(pip_core), "install", "-q", "-r", str(paths.root / "requirements" / "core.txt")], check=False)
+        pip_waf = paths.root / ".venv-waf" / "bin" / "pip"
+        worker_req = paths.root / "requirements" / "worker.txt"
+        if pip_waf.is_file() and worker_req.is_file():
+            subprocess.run([str(pip_waf), "install", "-q", "-r", str(worker_req)], check=False)
 
     print("[OK] FIXpraja update complete! Run '''fixpraja doctor''' or '''fixpraja restart'''.")
     return 0

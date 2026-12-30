@@ -24,7 +24,11 @@ if [ "${FP_INSTALL_WAF:-true}" = "true" ]; then
     python3 -m venv "$FIXPRAJA_HOME/.venv-waf"
   fi
   "$FIXPRAJA_HOME/.venv-waf/bin/pip" install --upgrade pip wheel setuptools
-  "$FIXPRAJA_HOME/.venv-waf/bin/pip" install -r "$FIXPRAJA_HOME/requirements/waf.txt"
+  if [ -f "$FIXPRAJA_HOME/requirements/worker.txt" ]; then
+    "$FIXPRAJA_HOME/.venv-waf/bin/pip" install -r "$FIXPRAJA_HOME/requirements/worker.txt"
+  else
+    "$FIXPRAJA_HOME/.venv-waf/bin/pip" install -r "$FIXPRAJA_HOME/requirements/waf.txt"
+  fi
 fi
 
 # 3. Install global CLI symlink (~/.local/bin/fixpraja)

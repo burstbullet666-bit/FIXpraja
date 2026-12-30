@@ -100,3 +100,22 @@ pkg_install_node20() {
       ;;
   esac
 }
+
+pkg_install_golang() {
+  local native_go=""
+  native_go="$(PATH=$(echo "$PATH" | tr ':' '\n' | grep -v '^/mnt/' | paste -sd:) command -v go 2>/dev/null || true)"
+  if [ -n "$native_go" ]; then
+    local gver
+    gver="$("$native_go" version 2>/dev/null || true)"
+    log_ok "Native Linux Go toolchain already installed: $gver ($native_go)"
+    return 0
+  fi
+
+  case "$FP_PKG_MGR" in
+    apt-get) pkg_install golang-go ;;
+    pacman)  pkg_install go ;;
+    dnf)     pkg_install golang ;;
+    zypper)  pkg_install go ;;
+    *)       log_warn "Cannot auto-install Go via unknown package manager ($FP_PKG_MGR)." ; return 1 ;;
+  esac
+}

@@ -1,25 +1,36 @@
-# FIXpraja (All-Linux Portable Edition)
+# FIXpraja v2 Hybrid (All-Linux Portable Edition)
 
 Unified, modular, zero-hardcoded-path pentest & MCP orchestration platform designed for all major Linux distributions (Debian/Ubuntu/Kali/Parrot, Arch, Fedora/RHEL, openSUSE) in both desktop GUI and headless VPS environments.
 
-## Architecture (8 Modules)
-1. **`core/`** — Dynamic path resolver (`paths.py`), unified `.env`/profile config (`config.py`), Linux process-group supervisor (`proc_ctl.py`), rotating logger & audit trail (`logger.py`), and preflight diagnostics (`doctor.py`).
-2. **`modules/hexstrike/`** — Hardened Flask Control Plane (`:8888`), Unified MCP Gateway (`:8889`), OAuth Discovery Proxy (`:8890`), and native Linux CLI runner with command guardrails.
-3. **`modules/burp/`** — Auto-installer, headless `loader.jar` auto-activator, JVM launcher (`:2027` REST API / `:8080` Proxy), and async Burp Pro MCP (`:8897`).
-4. **`modules/waf_captcha/`** — Isolated `.venv-waf` 6-engine WAF unlocker + local captcha solver (`:8899` Bridge / `:8898` MCP).
-5. **`modules/fast_cdp/`** — Fast-CDP Node.js MCP (`:3100`), Chromium/Chrome CDP (`:9222`), optional Camoufox (`:9333`), and Docker PostgreSQL (`:5432`) with automatic in-memory fallback.
-6. **`modules/hex_barrier/`** — DMZ WebSocket broker (`:8895`), portable VPS agent (`hexbr`), and unified Cloudflare/Ngrok tunnel manager.
-7. **`installers/`** — Checkpoint-based All-Linux auto-installer, dependency manager, Linux terminal evidence screenshot tool, and Stage 2 Windows Hybrid placeholder.
-8. **`modules/license/`** — Stage 3 private license gatekeeper placeholder.
+Powered by a **Hybrid Golang + Python Worker architecture** (`FIXPRAJA_ENGINE=go`):
+- **`bin/fixpraja-core` (Go Static Binary, ~11–16 MB RAM, ~14 ms startup):** Consolidates the Web Control Panel (`:8888`, embedded `index.html`), OAuth Discovery + Unified MCP Streamable-HTTP (`:8890` & `:8889`, **23 sharp `lean` tools**), direct Burp Suite Pro control (10 curated Java BApps + 2 Bridges), Fast-CDP bridge, and PGID-isolated CLI runner.
+- **`modules/worker/py_worker.py` (Unified Python Worker, `:8899`):** Single lightweight Python worker hosting ARTEX-style stateful `py_exec` (`session`, `curl_cffi` Chrome TLS impersonation, optional Burp Proxy `:8080` routing) alongside the 6-engine WAF & Captcha Bypass Bridge.
+- **Instant Legacy Rollback:** Set `FIXPRAJA_ENGINE=python` (and optionally `MCP_TOOL_PROFILE=full`) in `config/fixpraja.env` anytime to run the legacy Python stack.
 
-## Quick CLI Usage
+## Architecture Overview
+1. **`core_go/`** — Static Golang Unified Daemon (`fixpraja-core`) with `//go:embed` dashboard, Streamable-HTTP MCP, OAuth discovery, Burp Pro REST/OmniBridge client, Fast-CDP bridge, and Stage 3 C++ native license hook (`internal/license/`).
+2. **`modules/worker/`** — Unified Python Worker (`py_worker.py`) for stateful `py_exec` + WAF/Captcha Bridge.
+3. **`core/`** — Dynamic path resolver (`paths.py`), unified `.env`/profile config (`config.py`), `flock`-synchronized process supervisor (`proc_ctl.py`), rotating logger (`logger.py`), and diagnostics (`doctor.py`).
+4. **`modules/burp/`** — Auto-installer, headless `loader.jar` auto-activator, 10 curated Java BApp Store manager (`bapp_manager.py`), and JVM launcher (`:2027` REST / `:8080` Proxy / `:8089` REST Ext / `:8091` OmniBridge).
+5. **`modules/waf_captcha/`** — 6-engine WAF unlocker (`local_stealth`, ZenRows, Scrapfly, ScraperAPI, Crawlbase, Bright Data), Chrome CDP session export, and local captcha solver.
+6. **`modules/fast_cdp/`** — Fast-CDP Node.js MCP (`:3100`), Chromium/Chrome CDP (`:9222`), and Docker PostgreSQL (`:5432`) with in-memory fallback.
+7. **`modules/hex_barrier/`** — DMZ WebSocket broker (`:8895`), portable VPS agent (`hexbr`), and unified Cloudflare/Ngrok tunnel manager.
+8. **`installers/` & `modules/license/`** — Checkpoint-based All-Linux auto-installer (auto-builds `bin/fixpraja-core`) and Stage 3 private license hook.
+
+## Quick Install & Usage
 ```bash
-python3 fixpraja.py doctor
-python3 fixpraja.py profiles
-python3 fixpraja.py config
-python3 fixpraja.py status
-python3 fixpraja.py start --profile core
-python3 fixpraja.py stop
+git clone <FIXPRAJA_REPO_URL>
+cd FIXpraja
+bash installers/linux/install.sh
+```
+
+```bash
+fixpraja doctor
+fixpraja status
+fixpraja urls
+fixpraja start --profile full
+fixpraja update
+fixpraja stop
 ```
 
 ## License

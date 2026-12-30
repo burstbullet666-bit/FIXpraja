@@ -130,6 +130,7 @@ def check_runtimes(paths: FixprajaPaths) -> Dict[str, Dict[str, Any]]:
     native = paths.native_linux_path() if os.name == "posix" else None
     specs = [
         ("python3", ["python3"], ["--version"], False),
+        ("go", ["go"], ["version"], False),
         ("git", ["git"], ["--version"], False),
         ("curl", ["curl"], ["--version"], False),
         ("node", ["node"], ["--version"], False),
@@ -192,7 +193,7 @@ def check_venvs(paths: FixprajaPaths) -> Dict[str, Any]:
     out: Dict[str, Any] = {}
     for env_name, pkgs in [
         ("core", ["flask", "psutil", "httpx", "starlette", "uvicorn"]),
-        ("waf", ["curl_cffi", "nodriver", "faster_whisper", "PIL", "httpx"]),
+        ("waf", ["requests", "curl_cffi", "nodriver", "faster_whisper", "PIL", "httpx"]),
     ]:
         py = paths.venv_python(env_name, fallback_system=False)
         exists = py is not None and py.is_file()
@@ -251,6 +252,8 @@ def check_ports(config: FixprajaConfig, ctl: ProcessController) -> Dict[str, Dic
         port = info["port"]
         if port <= 0:
             state = "N/A"
+        elif info.get("hosted_in_go"):
+            state = "RUNNING (Go Core)"
         elif info["managed_alive"]:
             state = "RUNNING (FIXpraja)"
         elif check_tcp(host, port, timeout=0.25):
@@ -313,6 +316,8 @@ def run_doctor(paths: Optional[FixprajaPaths] = None, config: Optional[FixprajaC
         "psutil_loaded": HAS_PSUTIL,
         "headless_mode": c.is_headless(),
         "active_profile": c.profile_name,
+        "active_engine": "go" if ctl.use_go_engine() else "python",
+        "go_core_binary": str(p.root / "bin" / "fixpraja-core") if (p.root / "bin" / "fixpraja-core").is_file() else None,
         "tunnel_provider": c.get("TUNNEL_PROVIDER", "none"),
         "env_configured": p.env_file.is_file(),
         "distro": distro,
@@ -338,7 +343,8 @@ def format_doctor_report(report: Dict[str, Any]) -> str:
     lines.append(f"System      : {d['distro_name']} ({d['arch']}, pkg={d['pkg_manager']})")
     lines.append(f"Display Mode: {'HEADLESS (server/no DISPLAY)' if report['headless_mode'] else 'GUI (Desktop)'}")
     lines.append(f"Resources   : RAM {r['ram_avail_gb']}/{r['ram_total_gb']} GB avail | Disk {r['disk_free_gb']}/{r['disk_total_gb']} GB free")
-    lines.append(f"Profile     : {report['active_profile']} | Tunnel: {report['tunnel_provider']} | .env: {'YES' if report['env_configured'] else 'DEFAULT'}")
+    go_bin_tag = "READY" if report.get("go_core_binary") else "MISSING"
+    lines.append(f"Profile     : {report['active_profile']} | Engine: {report.get('active_engine', 'python')} (bin/fixpraja-core={go_bin_tag}) | Tunnel: {report['tunnel_provider']} | .env: {'YES' if report['env_configured'] else 'DEFAULT'}")
 
     lines.append("")
     lines.append("[1] Runtimes & Binaries:")

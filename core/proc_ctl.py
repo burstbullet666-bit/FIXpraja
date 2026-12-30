@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import json
+try:
+    import fcntl
+except ImportError:
+    fcntl = None  # type: ignore
 import os
 import shutil
 import signal
@@ -253,25 +257,91 @@ class ProcessController:
             return self.config.get_int(spec.port_env, spec.default_port)
         return spec.default_port
 
+    def use_go_engine(self) -> bool:
+        """Return True when FIXPRAJA_ENGINE=go, static bin/fixpraja-core exists, and profile is not 'full'."""
+        eng = self.config.get("FIXPRAJA_ENGINE", "go").strip().lower()
+        mcp_prof = self.config.get("MCP_TOOL_PROFILE", "lean").strip().lower()
+        go_bin = self.paths.root / "bin" / "fixpraja-core"
+        return eng == "go" and mcp_prof != "full" and go_bin.is_file() and os.access(go_bin, os.X_OK)
+
+    def _registry_lock_path(self) -> Path:
+        return self.paths.pids_dir / "registry.lock"
+
     def _load_registry(self) -> Dict[str, Any]:
         if not self.paths.pid_registry_file.is_file():
             return {}
+        lf = None
         try:
+            if fcntl is not None:
+                self.paths.pids_dir.mkdir(parents=True, exist_ok=True)
+                lf = self._registry_lock_path().open("a+")
+                fcntl.flock(lf.fileno(), fcntl.LOCK_SH)
             return json.loads(self.paths.pid_registry_file.read_text(encoding="utf-8"))
         except Exception:
             return {}
+        finally:
+            if lf is not None:
+                try:
+                    fcntl.flock(lf.fileno(), fcntl.LOCK_UN)
+                    lf.close()
+                except Exception:
+                    pass
 
     def _save_registry(self, data: Dict[str, Any]) -> None:
         self.paths.pids_dir.mkdir(parents=True, exist_ok=True)
-        tmp = self.paths.pid_registry_file.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-        os.replace(tmp, self.paths.pid_registry_file)
+        lf = None
+        try:
+            if fcntl is not None:
+                lf = self._registry_lock_path().open("a+")
+                fcntl.flock(lf.fileno(), fcntl.LOCK_EX)
+            tmp = self.paths.pid_registry_file.with_suffix(".json.tmp")
+            tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+            os.replace(tmp, self.paths.pid_registry_file)
+        finally:
+            if lf is not None:
+                try:
+                    fcntl.flock(lf.fileno(), fcntl.LOCK_UN)
+                    lf.close()
+                except Exception:
+                    pass
 
     def build_command(self, service: str) -> Tuple[Optional[List[str]], Path, Dict[str, str], Optional[str]]:
         if service not in SERVICE_SPECS:
             return None, self.paths.root, {}, f"Unknown service: {service}"
 
         spec = SERVICE_SPECS[service]
+        go_mode = self.use_go_engine()
+        if go_mode and service == "server":
+            go_bin = self.paths.root / "bin" / "fixpraja-core"
+            bind_h = self.config.bind_host
+            web_p = self.config.get_int("HEXSTRIKE_SERVER_PORT", 8888)
+            oauth_p = self.config.get_int("OAUTH_PROXY_PORT", 8890)
+            mcp_p = self.config.get_int("HEXSTRIKE_MCP_PORT", 8889)
+            worker_p = self.config.get_int("PY_WORKER_PORT", self.config.get_int("WAF_BRIDGE_PORT", 8899))
+            env = os.environ.copy()
+            env["FIXPRAJA_HOME"] = str(self.paths.root)
+            cmd = [
+                str(go_bin), "serve",
+                "--bind", bind_h,
+                "--web-port", str(web_p),
+                "--oauth-port", str(oauth_p),
+                "--mcp-port", str(mcp_p),
+                "--worker-port", str(worker_p),
+            ]
+            return cmd, self.paths.root, env, None
+
+        if go_mode and service == "waf_bridge":
+            worker_py = self.paths.root / "modules" / "worker" / "py_worker.py"
+            if worker_py.is_file():
+                py = self.paths.venv_python("waf", fallback_system=True)
+                bind_h = self.config.bind_host
+                worker_p = self.config.get_int("PY_WORKER_PORT", self.config.get_int("WAF_BRIDGE_PORT", 8899))
+                env = os.environ.copy()
+                env["FIXPRAJA_HOME"] = str(self.paths.root)
+                env["PYTHONPATH"] = str(self.paths.root) + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+                env["PYTHONUNBUFFERED"] = "1"
+                return [str(py), str(worker_py), "--host", bind_h, "--port", str(worker_p)], self.paths.root, env, None
+
         entry = self.paths.root / spec.entrypoint_rel
         if not entry.is_file():
             return None, self.paths.root, {}, f"Module entrypoint not found: {spec.entrypoint_rel}"
@@ -322,6 +392,16 @@ class ProcessController:
 
         if service == "tunnel" and self.config.get("TUNNEL_PROVIDER", "none").lower() == "none":
             return {"ok": True, "service": service, "skipped": True, "reason": "TUNNEL_PROVIDER=none"}
+
+        if self.use_go_engine() and service in ("mcp", "oauth"):
+            srv_res = self.start_service("server", wait=wait)
+            return {
+                "ok": bool(srv_res.get("ok")),
+                "service": service,
+                "hosted_by": "server (fixpraja-core)",
+                "pid": srv_res.get("pid"),
+                "port": self._service_port(SERVICE_SPECS[service]),
+            }
 
         spec = SERVICE_SPECS[service]
         port = self._service_port(spec)
@@ -498,10 +578,14 @@ class ProcessController:
             except OSError:
                 pass
 
+        go_mode = self.use_go_engine()
         results: Dict[str, Any] = {}
         for svc in ordered:
+            if go_mode and svc in ("burp_mcp", "waf_mcp"):
+                results[svc] = {"ok": True, "service": svc, "skipped": True, "reason": "Consolidated into fixpraja-core (Go lean mode)"}
+                continue
             results[svc] = self.start_service(svc, wait=True)
-        return {"profile": profile.get("name"), "results": results}
+        return {"profile": profile.get("name"), "engine": "go" if go_mode else "python", "results": results}
 
     def stop_all(self) -> Dict[str, Any]:
         self.paths.shutdown_flag.write_text("1\n", encoding="utf-8")
@@ -522,6 +606,11 @@ class ProcessController:
         stale_keys: List[str] = []
         out: Dict[str, Dict[str, Any]] = {}
 
+        go_mode = self.use_go_engine()
+        srv_entry = reg.get("server", {})
+        srv_pid = srv_entry.get("pid")
+        srv_alive = is_pid_alive(srv_pid) if srv_pid else False
+
         for key in START_ORDER:
             spec = SERVICE_SPECS[key]
             port = self._service_port(spec)
@@ -531,17 +620,41 @@ class ProcessController:
             if pid and not pid_alive:
                 stale_keys.append(key)
             tcp_open = check_tcp(host, port, timeout=0.3) if port > 0 else False
+
+            hosted_in_go = go_mode and key in ("mcp", "oauth") and srv_alive and tcp_open
+            if hosted_in_go:
+                pid_alive = True
+                pid = srv_pid
+
             running = pid_alive or tcp_open
-            metrics = get_pid_metrics(pid) if pid_alive else {"rss_mb": 0.0, "uptime_sec": 0.0}
-            entry_exists = (self.paths.root / spec.entrypoint_rel).is_file()
+            metrics = (
+                {"rss_mb": 0.0, "uptime_sec": get_pid_metrics(pid)["uptime_sec"]}
+                if hosted_in_go
+                else (get_pid_metrics(pid) if pid_alive else {"rss_mb": 0.0, "uptime_sec": 0.0})
+            )
+            if go_mode and key in ("server", "mcp", "oauth"):
+                entry_exists = (self.paths.root / "bin" / "fixpraja-core").is_file()
+            elif go_mode and key == "waf_bridge":
+                entry_exists = (self.paths.root / "modules" / "worker" / "py_worker.py").is_file()
+            else:
+                entry_exists = (self.paths.root / spec.entrypoint_rel).is_file()
             endpoint = f"http://{host}:{port}{spec.endpoint_suffix}" if port > 0 else ""
 
+            disp_name = spec.name
+            if go_mode:
+                if key == "server":
+                    disp_name = "FIXpraja Go Core (Web :8888 + MCP :8889/:8890)"
+                elif key in ("mcp", "oauth"):
+                    disp_name = f"{spec.name} (embedded in Go Core)"
+                elif key == "waf_bridge":
+                    disp_name = "Unified Python Worker (py_exec + WAF)"
             out[key] = {
                 "key": key,
-                "name": spec.name,
+                "name": disp_name,
                 "port": port,
                 "running": running,
                 "managed_alive": pid_alive,
+                "hosted_in_go": hosted_in_go,
                 "tcp_open": tcp_open,
                 "pid": pid if pid_alive else None,
                 "rss_mb": metrics["rss_mb"],

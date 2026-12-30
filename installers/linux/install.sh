@@ -11,6 +11,7 @@ source "$SCRIPT_DIR/lib/pkg_mgr.sh"
 
 # Default installer options
 export FP_MODE="full"
+export FP_INSTALL_GO="true"
 export FP_INSTALL_BURP="true"
 export FP_INSTALL_DOCKER="true"
 export FP_INSTALL_FASTCDP="true"
@@ -30,6 +31,7 @@ Usage:
 Options:
   --full                 Install full stack (Core + Burp Pro + Docker + Fast-CDP + WAF + Tunnels + CLI) [default]
   --minimal              Install lightweight Core + Tunnels only (~250 MB RAM)
+  --no-go                Skip Go toolchain & static bin/fixpraja-core build (use Python fallback)
   --no-burp              Skip Burp Suite Pro download & headless activation
   --no-docker            Skip Docker Engine & PostgreSQL container setup (uses in-memory fallback)
   --no-waf               Skip isolated .venv-waf & captcha assets
@@ -46,6 +48,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --full)               FP_MODE="full" ;;
     --minimal)            FP_MODE="minimal"; FP_INSTALL_BURP="false"; FP_INSTALL_DOCKER="false"; FP_INSTALL_FASTCDP="false"; FP_INSTALL_WAF="false"; FP_INSTALL_PENTEST_CLI="false" ;;
+    --no-go)              FP_INSTALL_GO="false" ;;
     --no-burp)            FP_INSTALL_BURP="false" ;;
     --no-docker)          FP_INSTALL_DOCKER="false" ;;
     --no-waf)             FP_INSTALL_WAF="false" ;;
@@ -91,6 +94,10 @@ mkdir -p "$FIXPRAJA_HOME"/{data/{burp,chrome-profile,captures,waf_results,extens
 STEPS_DIR="$SCRIPT_DIR/steps"
 
 run_step_with_checkpoint "01_sys_deps"     "System Dependencies (Python, Node 20+, OpenJDK 21)" "$STEPS_DIR/01_sys_deps.sh"
+
+if [ "$FP_INSTALL_GO" = "true" ]; then
+  run_step_with_checkpoint "01b_golang_core" "Golang Toolchain & Static FIXpraja Go Core Binary" "$STEPS_DIR/01b_golang_core.sh"
+fi
 
 if [ "$FP_INSTALL_DOCKER" = "true" ]; then
   run_step_with_checkpoint "02_docker"     "Docker Engine & Compose Plugin"                     "$STEPS_DIR/02_docker.sh"
